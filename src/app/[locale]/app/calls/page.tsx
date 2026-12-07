@@ -21,7 +21,8 @@ import type { CallLog, Workspace } from "@/domain";
 import { useI18n } from "@/i18n/client";
 import { cn } from "@/lib/cn";
 import { useIsAccount, useNow, useWorkspace } from "@/store/workspace";
-import { CALL_HISTORY_PAGE_DAYS, pageCallEntries } from "@/components/calls/paging";
+import { CALL_HISTORY_PAGE_DAYS, foldQuietDays, pageCallEntries } from "@/components/calls/paging";
+import { QuietDays } from "@/components/calls/QuietDays";
 
 type CallFilter = "all" | CallGroup;
 
@@ -218,6 +219,25 @@ export default function CallsPage() {
     () => pageCallEntries(entries, filter, visibleDayCount),
     [entries, filter, visibleDayCount],
   );
+  const blocks = useMemo(() => foldQuietDays(days), [days]);
+  const [openRuns, setOpenRuns] = useState<ReadonlySet<string>>(() => new Set());
+  // A link to a report inside folded days unfolds them, so the link lands on its row.
+  const [unfoldedFor, setUnfoldedFor] = useState<string | null>(null);
+  if (linked && linked !== unfoldedFor) {
+    const run = blocks.find((block) => block.type === "quiet" && block.days.some(([, stories]) => stories.some((story) => story.report?.id === linked)));
+    if (run) {
+      setUnfoldedFor(linked);
+      if (!openRuns.has(run.key)) setOpenRuns(new Set(openRuns).add(run.key));
+    }
+  }
+  function toggleRun(key: string) {
+    setOpenRuns((current) => {
+      const next = new Set(current);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  }
 
   if (!ws) return null;
   const worker = ws.settings.worker.name.trim() || m.app.overview.unnamedWorker;
@@ -270,11 +290,20 @@ export default function CallsPage() {
           {days.length ? (
             <div className="space-y-7">
               <div id="calls-history" className="space-y-7">
-                {days.map(([day, group]) => (
-                  <section key={day} aria-labelledby={`calls-day-${day}`}>
-                    <GroupLabel id={`calls-day-${day}`}>{fmt.date(group[0].at)}</GroupLabel>
+                {blocks.map((block) => block.type === "quiet" ? (
+                  <QuietDays
+                    key={`quiet-${block.key}`}
+                    id={block.key}
+                    days={block.days}
+                    expanded={openRuns.has(block.key)}
+                    onToggle={() => toggleRun(block.key)}
+                    onOpen={setOpenReportId}
+                  />
+                ) : (
+                  <section key={block.key} aria-labelledby={`calls-day-${block.key}`}>
+                    <GroupLabel id={`calls-day-${block.key}`}>{fmt.date(block.entries[0].at)}</GroupLabel>
                     <Card className="naqah-stagger divide-y divide-stone/70 overflow-hidden">
-                      {group.map((entry, index) => (
+                      {block.entries.map((entry, index) => (
                         <div key={entry.id} style={{ "--i": index } as CSSProperties}>
                           {entry.type === "report"
                             ? <StoryRow story={entry} worker={worker} onOpen={() => entry.report && setOpenReportId(entry.report.id)} />

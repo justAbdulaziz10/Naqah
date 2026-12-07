@@ -316,6 +316,10 @@ export const app = defineMessages({
       answeredOn: (attempt: string) => `Answered on attempt ${attempt}`,
       emptyFilter: "No calls of this kind yet",
       showEarlier: "Show earlier",
+      quietRun: (count: number) => (count === 1 ? "A report with nothing to flag" : `${count} reports with nothing to flag`),
+      quietRange: (from: string, to: string) => `${from} – ${to}`,
+      showDays: "Show each day",
+      hideDays: "Hide days",
     },
     simulate: {
       title: "Simulated call",
@@ -656,6 +660,11 @@ export const app = defineMessages({
       answeredOn: (attempt: string) => `ردّ في المحاولة ${attempt}`,
       emptyFilter: "ما فيه مكالمات من هالنوع للحين",
       showEarlier: "عرض الأيام السابقة",
+      quietRun: (count: number) =>
+        count === 1 ? "تقرير بدون ملاحظات" : count === 2 ? "تقريرين بدون ملاحظات" : count <= 10 ? `${count} تقارير بدون ملاحظات` : `${count} تقرير بدون ملاحظات`,
+      quietRange: (from: string, to: string) => `${from} – ${to}`,
+      showDays: "اعرض الأيام",
+      hideDays: "أخفها",
     },
     simulate: {
       title: "محاكاة مكالمة",
