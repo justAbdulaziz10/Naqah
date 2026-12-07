@@ -23,7 +23,7 @@ import "./night.css";
  * Each section owns its copy (local defineMessages) and its visuals; this file only assembles them.
  */
 export function NightLanding({ locale }: { locale: Locale }) {
-  const { landing } = getMessages(locale);
+  const { landing, common } = getMessages(locale);
   const prefix = (path: string) => `/${locale}${path === "/" ? "" : path}`;
   const anchorLinks = [
     { href: "#call", label: landing.nav.how },
@@ -78,7 +78,7 @@ export function NightLanding({ locale }: { locale: Locale }) {
       </header>
 
       <main id="main" tabIndex={-1} className="outline-none">
-        <Suspense fallback={null}><AccountsPausedNotice locale={locale} /></Suspense>
+        <Suspense fallback={null}><AccountsPausedNotice text={common.demo.accountsPaused} /></Suspense>
         <NightHero locale={locale} />
         <CallDimension locale={locale} />
         <RanchDiorama locale={locale} />
