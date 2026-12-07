@@ -74,17 +74,43 @@ function speakFallback(line: CallAudioLine, onCancel: (cancel: () => void) => vo
   });
 }
 
+function pauseFor(ms: number, onCancel: (cancel: () => void) => void): Promise<void> {
+  return new Promise((resolve) => {
+    const id = window.setTimeout(resolve, ms);
+    onCancel(() => { window.clearTimeout(id); resolve(); });
+  });
+}
+
+/** How long a line stays on screen when it is not voiced: about a reading pace, never under 1.4 s. */
+export function silentLineMs(text: string): number {
+  return Math.max(1400, normalizeCallText(text).length * 55);
+}
+
+export interface CallVoiceOptions {
+  /** Runs as each line starts, so a screen can follow the voice. */
+  onLine?: (index: number) => void;
+  /** Runs before each line; the returned milliseconds pass before the line starts (a "speaking" cue). */
+  beforeLine?: (index: number) => number;
+  /** A pause after each line, for natural pacing. */
+  gapMs?: number;
+}
+
 export interface UseCallVoiceResult {
   playing: boolean;
-  /** `onLine` runs as each line starts, so a screen can follow the voice. */
-  play: (lines: readonly CallAudioLine[], options?: { onLine?: (index: number) => void }) => Promise<void>;
+  /** When muted, lines still advance, timed by their length, with no sound. */
+  muted: boolean;
+  setMuted: (muted: boolean) => void;
+  play: (lines: readonly CallAudioLine[], options?: CallVoiceOptions) => Promise<void>;
   stop: () => void;
 }
 
 /** Starts only when play() is called by a user action. New play() calls cancel the prior queue. */
 export function useCallVoice(): UseCallVoiceResult {
   const [playing, setPlaying] = useState(false);
+  const [muted, setMutedState] = useState(false);
+  const mutedRef = useRef(false);
   const activeAudio = useRef<HTMLAudioElement | null>(null);
+  const speaking = useRef(false);
   const pendingCancel = useRef<(() => void) | null>(null);
   const generation = useRef(0);
 
@@ -98,37 +124,57 @@ export function useCallVoice(): UseCallVoiceResult {
     setPlaying(false);
   }, []);
 
+  // A clip keeps its timing and only goes quiet; a spoken fallback cannot go quiet, so it stops.
+  const setMuted = useCallback((value: boolean) => {
+    mutedRef.current = value;
+    setMutedState(value);
+    if (activeAudio.current) activeAudio.current.muted = value;
+    if (value && speaking.current) pendingCancel.current?.();
+  }, []);
+
   // Leaving the page ends the call's voice.
   useEffect(() => stop, [stop]);
 
-  const play = useCallback(async (lines: readonly CallAudioLine[], options?: { onLine?: (index: number) => void }) => {
+  const play = useCallback(async (lines: readonly CallAudioLine[], options?: CallVoiceOptions) => {
     stop();
     const run = generation.current;
     if (typeof window === "undefined") return;
+    const hold = (cancel: () => void) => { pendingCancel.current = cancel; };
     setPlaying(true);
     try {
       const clips = await loadCallAudioCatalog();
       for (const [index, line] of lines.entries()) {
         if (generation.current !== run) return;
+        const before = options?.beforeLine?.(index) ?? 0;
+        if (before > 0) await pauseFor(before, hold);
+        if (generation.current !== run) return;
         options?.onLine?.(index);
         const selection = selectCallAudio(line, clips);
-        if (selection.kind === "clip") {
+        if (mutedRef.current) {
+          await pauseFor(silentLineMs(line.text), hold);
+        } else if (selection.kind === "clip") {
           const audio = new Audio(selection.clip.src);
+          audio.muted = mutedRef.current;
           activeAudio.current = audio;
           try {
-            await waitForAudio(audio, (cancel) => { pendingCancel.current = cancel; });
+            await waitForAudio(audio, hold);
           } catch {
             if (generation.current !== run) return;
-            await speakFallback(line, (cancel) => { pendingCancel.current = cancel; });
+            speaking.current = true;
+            await speakFallback(line, hold);
           }
         } else {
-          await speakFallback(line, (cancel) => { pendingCancel.current = cancel; });
+          speaking.current = true;
+          await speakFallback(line, hold);
         }
+        speaking.current = false;
         pendingCancel.current = null;
         activeAudio.current = null;
+        if (options?.gapMs && index < lines.length - 1 && generation.current === run) await pauseFor(options.gapMs, hold);
       }
     } finally {
       if (generation.current === run) {
+        speaking.current = false;
         pendingCancel.current = null;
         activeAudio.current = null;
         setPlaying(false);
@@ -136,5 +182,5 @@ export function useCallVoice(): UseCallVoiceResult {
     }
   }, [stop]);
 
-  return { playing, play, stop };
+  return { playing, muted, setMuted, play, stop };
 }
