@@ -1,7 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { EmergencyStrip } from "@/components/dashboard/EmergencyStrip";
-import { EstateCalls } from "@/components/dashboard/EstateCalls";
+import { EstateCalls, NextCallsLine } from "@/components/dashboard/EstateCalls";
 import { EstateHeader, type EstateTone } from "@/components/dashboard/EstateHeader";
 import { EstateMatters } from "@/components/dashboard/EstateMatters";
 import { FirstReport } from "@/components/dashboard/FirstReport";
@@ -11,11 +12,13 @@ import { ReportLedger } from "@/components/dashboard/ReportLedger";
 import { latestReportIsOld, noVerifiedReport, workerCallStatus } from "@/components/dashboard/callStatus";
 import { estateMatters } from "@/components/dashboard/matters";
 import { reportIsPartial } from "@/components/dashboard/reportCoverageFacts";
-import { useCallSentence } from "@/components/schedule/ReportCallSection";
-import { CallSetupStatus, getCallSetupGaps } from "@/components/setup";
+import { useCallSentence } from "@/components/schedule/useCallSentence";
+import { CallSetupStatus, getCallSetupGaps } from "@/components/setup/CallSetupStatus";
+import { isSampleRanch } from "@/components/setup/draft";
 import { useScheduledCallsOn } from "@/components/schedule/useScheduledCalls";
 import { RhythmStrip } from "@/components/visuals/RhythmStrip";
-import { HEALTH_LABELS, lastReportAt } from "@/domain";
+import { HEALTH_LABELS } from "@/domain/catalog";
+import { lastReportAt } from "@/domain/rules";
 import { undeliveredCalls } from "@/domain/alerts";
 import { reportRhythm } from "@/domain/rhythm";
 import { useI18n } from "@/i18n/client";
@@ -24,7 +27,7 @@ import { useIsAccount, useNow, useWorkspace } from "@/store/workspace";
 const dateTime = { weekday: "short" } as const;
 
 export default function OverviewPage() {
-  const { m, t, fmt, locale } = useI18n();
+  const { m, t, fmt, locale, href } = useI18n();
   const o = m.app.overview;
   const ws = useWorkspace();
   const now = useNow();
@@ -94,8 +97,11 @@ export default function OverviewPage() {
       scheduledOff={scheduledOff}
       nextWorker={next}
       workerStatus={workerStatus}
+      stacked
     />
   );
+  // The phone's first screen says the next calls in one line; the full week opens under it.
+  const summary = next ? <NextCallsLine ws={ws} now={now} worker={worker} nextWorker={next} workerStatus={workerStatus} scheduledOff={scheduledOff} /> : null;
 
   const slots = reportRhythm(ws, now, ws.settings.plan === "basic" ? 6 : 7, 3);
   const showStrip = Boolean(next) || slots.some((slot) => slot.state === "saved" || slot.state === "missed");
@@ -103,7 +109,7 @@ export default function OverviewPage() {
 
   return (
     <div className="naqah-page space-y-5 pb-8">
-      <EstateHeader name={estateName} answer={answer} tone={tone} provenance={provenance} call={<CallBar ws={ws} worker={worker} now={now} />} rhythm={rhythm} next={nextBlock} />
+      <EstateHeader name={estateName} answer={answer} tone={tone} provenance={provenance} call={<CallBar ws={ws} worker={worker} now={now} />} rhythm={rhythm} next={nextBlock} summary={summary} />
 
       <CallSetupStatus ws={ws} />
 
@@ -123,6 +129,16 @@ export default function OverviewPage() {
       </div>
 
       <EmergencyStrip ws={ws} worker={worker} allowance={null} />
+
+      {/* The sample ranch says so once more where the page ends, with the way to a real one. */}
+      {!account && isSampleRanch(ws) ? (
+        <p className="text-sm text-muted">
+          {m.common.demo.sampleLine}{" "}
+          <Link href={href("/start")} prefetch={false} className="inline-flex min-h-11 items-center font-semibold text-espresso underline decoration-stone underline-offset-4 hover:decoration-espresso">
+            {m.common.demo.setUp}
+          </Link>
+        </p>
+      ) : null}
     </div>
   );
 }

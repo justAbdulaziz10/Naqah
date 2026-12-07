@@ -6,12 +6,12 @@ Background: [twilio-activation](twilio-activation.md), [realtime-voice](realtime
 [phone](phone.md), [voice bridge](../../services/voice-bridge/README.md).
 
 ## 0. Preconditions
-- [ ] PR `integration/calling-reliability` merged to `main`; CI green (`npm run typecheck && npm run lint && npm test && npm run build`).
+- [ ] Calling code is on `main` and CI is green (`npm run typecheck && npm run lint && npm test && npm run build`).
 - [ ] `NAQAH_SCHEDULED_CALLS` is **unset** in Vercel and stays so until step 6. `NAQAH_CALL_OWNER` unset too.
 - [ ] Recording and transcription storage off in Twilio (no-recordings rule, AGENT.md 8.3).
 
 ## 1. Caller ID **[approval][paid]**
-Why: calls from the +44 test number were screened as spam by Saudi carriers (evidence 11-12 Nov), so workers did not answer.
+Saudi carriers screened some calls from an international caller ID as spam.
 - [ ] Verify an owned `+966…` number as an outbound caller ID in the Twilio console (code by SMS/voice), or buy a Saudi number
   (needs a regulatory bundle: business documents, see twilio-activation.md).
 - [ ] Twilio console, Voice, Geographic permissions: Saudi Arabia enabled.
@@ -20,7 +20,7 @@ Why: calls from the +44 test number were screened as spam by Saudi carriers (evi
   Policy: start with the consenting test worker (and owner); add a farm's worker only after the owner confirms the worker agreed.
 
 ## 2. Hosted voice bridge **[approval][paid]**
-Replace laptop + ngrok with an always-on small VPS in a Gulf/EU region (or Fly.io).
+Host the bridge on an always-on VPS in a Gulf or EU region, or on Fly.io.
 Routing/container/monitoring details: [voice-bridge-hosting](voice-bridge-hosting.md).
 - [ ] Run `services/voice-bridge` (start command in its README) with `OPENAI_API_KEY`, `TWILIO_AUTH_TOKEN`,
   `NAQAH_VOICE_SECRET` (same value as Vercel, at least 32 random bytes), `NAQAH_BRIDGE_PUBLIC_URL=wss://<bridge-domain>/voice-bridge/media`,
@@ -103,4 +103,13 @@ Routing/container/monitoring details: [voice-bridge-hosting](voice-bridge-hostin
 - [ ] Pause the trigger: `select cron.alter_job((select jobid from cron.job where jobname='naqah-report-calls'), active := false);`
   Remove it: `select cron.unschedule('naqah-report-calls');`
 - [ ] Hard stop: empty `NAQAH_CALL_ALLOWLIST` (nothing can be dialled), or revert the Vercel deployment.
+- [ ] Bridge: scale the hosted voice bridge to zero. Calls fall back or end; harmless once dialing is stopped.
 - [ ] The migrations are additive; leave them applied during a rollback.
+
+### When calls misbehave
+- An unwanted call rang: hard stop, then check the allowlist and `cron.job_run_details`.
+- Rings but silent or drops early: check bridge health, `bridge_error` and `openai_credit` in the bridge logs, run preflight, fix, then one test call (§5).
+- Voicemail treated as a person, or the reverse: read the `AnsweredBy` log, tune `NAQAH_AMD_*_MS` within range (§4), one test call.
+- Nothing rings on schedule: a heartbeat older than 15 minutes means check the Vault secrets, the `CRON_SECRET` match and `NAQAH_SCHEDULED_CALLS`;
+  a fresh heartbeat with no call means no ranch is due or the number is not allowlisted.
+- Retries or duplicates: pause the trigger, then inspect `report_call_runs` attempts (3 in total, 20 minutes apart) before re-enabling.

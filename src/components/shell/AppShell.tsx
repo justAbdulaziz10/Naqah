@@ -6,7 +6,6 @@
  * Also gates every /app page: no workspace → friendly start screen.
  */
 import {
-  ArrowRight,
   ClipboardText,
   Flask,
   GearSix,
@@ -20,16 +19,17 @@ import {
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
-import { CamelMark } from "@/components/brand/CamelMark";
+import { CamelMark, CamelMarkSymbol } from "@/components/brand/CamelMark";
 import { EventNotifier } from "@/components/pwa/EventNotifier";
 import { Logo } from "@/components/brand/Logo";
 import { hasOwnSetupData } from "@/components/setup/draft";
 import { Button, ButtonLink, ConfirmDialog, Toaster } from "@/components/ui";
-import { openTaskTickets } from "@/domain";
+import { openTaskTickets } from "@/domain/rules";
 import { useI18n } from "@/i18n/client";
 import { cn } from "@/lib/cn";
 import { useIsAccount, useNow, useWorkspaceStore } from "@/store/workspace";
 import { LocaleSwitcher } from "./LocaleSwitcher";
+import { LoadingShell } from "./StateShells";
 import { getStartedPath } from "@/components/entry/paths";
 
 /** Only hides the link. The route itself checks the session and the owner allowlist. */
@@ -49,7 +49,7 @@ const NAV: { key: NavKey; path: string; icon: Icon | "camel" }[] = [
 ];
 
 function NavIcon({ icon, active, size = 22 }: { icon: Icon | "camel"; active: boolean; size?: number }) {
-  if (icon === "camel") return <CamelMark className={cn("h-[18px] w-auto", active ? "text-current" : "text-current opacity-90")} />;
+  if (icon === "camel") return <CamelMark className={cn("h-[18px] w-auto text-current", active ? "" : "opacity-80")} />;
   const I = icon;
   return <I size={size} weight={active ? "fill" : "regular"} aria-hidden />;
 }
@@ -73,22 +73,15 @@ export function AppShell({ children }: { children: ReactNode }) {
     return path === "/app" ? pathname === full : pathname.startsWith(full);
   };
 
-  if (!hydrated) {
-    return (
-      <div role="status" aria-live="polite" aria-busy className="flex min-h-dvh flex-col items-center justify-center gap-4 px-6 text-center">
-        <CamelMark className="h-10 w-auto opacity-70 motion-safe:animate-pulse" />
-        <p className="text-sm text-espresso/60">{m.app.loading.ranch}</p>
-      </div>
-    );
-  }
+  if (!hydrated) return <LoadingShell label={m.app.loading.ranch} className="naqah-dusk naqah-dusk-ui" />;
 
   if (!ws || !ws.setupComplete) {
     return (
-      <div className="flex min-h-dvh flex-col items-center justify-center gap-6 px-6 text-center">
+      <div className="naqah-dusk naqah-dusk-ui flex min-h-dvh flex-col items-center justify-center gap-6 px-6 text-center">
         <CamelMark className="h-16 w-auto" />
         <div className="max-w-md">
-          <h1 className="text-2xl font-bold">{m.common.demo.noWorkspace}</h1>
-          <p className="mt-2 text-muted">{m.common.demo.noWorkspaceBody}</p>
+          <h1 className="naqah-title">{m.common.demo.noWorkspace}</h1>
+          <p className="naqah-lede mt-2">{m.common.demo.noWorkspaceBody}</p>
         </div>
         <div className="flex flex-wrap justify-center gap-3">
           <Button onClick={() => (hasOwnSetupData(ws) ? setConfirmingDemo(true) : startDemo(locale))} size="lg">
@@ -126,14 +119,15 @@ export function AppShell({ children }: { children: ReactNode }) {
       >
         {m.common.nav.skip}
       </a>
+      <CamelMarkSymbol />
       <EventNotifier />
       <Toaster />
       {/* Sidebar (desktop) */}
-      <aside className="sticky top-0 hidden h-dvh flex-col border-e border-stone/70 bg-cream/60 px-4 py-6 lg:flex">
+      <aside className="naqah-dusk naqah-dusk-ui sticky top-0 hidden h-dvh flex-col border-e border-stone px-4 py-6 lg:flex">
         <div className="px-2">
           <Logo locale={locale} href={href("/")} />
           <p className="mt-5 truncate font-semibold text-espresso">{ws.settings.farm.name.trim() || m.app.overview.estateFallback}</p>
-          <Link href={`${href("/app/settings")}#settings-plan`} className="-mx-1 inline-flex min-h-11 items-center rounded-lg px-1 text-sm text-muted underline-offset-4 hover:text-espresso hover:underline">
+          <Link href={`${href("/app/settings")}#settings-plan`} prefetch={false} className="-mx-1 inline-flex min-h-11 items-center rounded-lg px-1 text-sm text-muted underline-offset-4 hover:text-espresso hover:underline">
             {m.common.plans[ws.settings.plan]}
           </Link>
         </div>
@@ -144,13 +138,14 @@ export function AppShell({ children }: { children: ReactNode }) {
               <Link
                 key={item.key}
                 href={href(item.path)}
+                prefetch={false}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "relative flex h-11 items-center gap-3 rounded-xl px-3 text-[0.95rem] font-semibold transition-colors duration-200 active:scale-[0.99]",
-                  active ? "bg-espresso/[0.07] text-espresso" : "text-muted hover:bg-espresso/5 hover:text-espresso",
+                  "naqah-press relative flex h-11 items-center gap-3 rounded-xl px-3 text-[0.95rem] transition-colors duration-[var(--duration-micro)]",
+                  active ? "bg-espresso/[0.06] font-semibold text-espresso" : "font-medium text-muted hover:bg-espresso/[0.04] hover:text-espresso",
                 )}
               >
-                <span aria-hidden className={cn("absolute inset-y-2.5 start-0 w-[3px] rounded-full bg-brown transition-[opacity,transform] duration-300", active ? "opacity-100" : "scale-y-0 opacity-0")} />
+                <span aria-hidden className={cn("absolute inset-y-2.5 start-0 w-[3px] rounded-full bg-brown transition-[opacity,scale] duration-[var(--duration-confirm)] ease-[var(--ease-standard)]", active ? "opacity-100" : "scale-y-0 opacity-0")} />
                 <span className="flex w-6 justify-center">
                   <NavIcon icon={item.icon} active={active} />
                 </span>
@@ -166,14 +161,13 @@ export function AppShell({ children }: { children: ReactNode }) {
         </nav>
         {account ? null : (
           <div className="mt-6 border-t border-stone/70 pt-4">
-            <p className="px-3 text-xs font-semibold text-muted">{m.common.demo.label}</p>
             <Link
               href={href("/app/lab")}
               prefetch={false}
               aria-current={isActive("/app/lab") ? "page" : undefined}
               className={cn(
                 "relative mt-1 flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 transition-colors duration-200",
-                isActive("/app/lab") ? "bg-espresso/[0.07] text-espresso" : "text-muted hover:bg-espresso/5 hover:text-espresso",
+                isActive("/app/lab") ? "bg-espresso/[0.06] text-espresso" : "text-muted hover:bg-espresso/[0.04] hover:text-espresso",
               )}
             >
               <span className="flex w-6 justify-center"><Waveform size={22} weight={isActive("/app/lab") ? "fill" : "regular"} aria-hidden /></span>
@@ -193,7 +187,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             aria-current={isActive("/app/voice-lab") ? "page" : undefined}
             className={cn(
               "mt-2 flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 text-[0.95rem] font-semibold transition-colors duration-200",
-              isActive("/app/voice-lab") ? "bg-espresso/[0.07] text-espresso" : "text-muted hover:bg-espresso/5 hover:text-espresso",
+              isActive("/app/voice-lab") ? "bg-espresso/[0.06] text-espresso" : "text-muted hover:bg-espresso/[0.04] hover:text-espresso",
             )}
           >
             <span className="flex w-6 justify-center"><Microphone size={22} weight={isActive("/app/voice-lab") ? "fill" : "regular"} aria-hidden /></span>
@@ -207,7 +201,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             aria-current={isActive("/app/lab") ? "page" : undefined}
             className={cn(
               "mt-2 flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 text-[0.95rem] font-semibold transition-colors duration-200",
-              isActive("/app/lab") ? "bg-espresso/[0.07] text-espresso" : "text-muted hover:bg-espresso/5 hover:text-espresso",
+              isActive("/app/lab") ? "bg-espresso/[0.06] text-espresso" : "text-muted hover:bg-espresso/[0.04] hover:text-espresso",
             )}
           >
             <span className="flex w-6 justify-center"><PhoneOutgoing size={22} weight={isActive("/app/lab") ? "fill" : "regular"} aria-hidden /></span>
@@ -215,22 +209,42 @@ export function AppShell({ children }: { children: ReactNode }) {
           </Link>
         ) : null}
         <div className="mt-auto space-y-3 px-2">
-          <div className="border-t border-stone/70 pt-4">
-            {ws.settings.owner.name.trim() ? <p className="truncate text-sm font-semibold">{ws.settings.owner.name}</p> : null}
-            {account ? null : <p className="mt-0.5 text-xs text-muted">{m.common.demo.badge}</p>}
-          </div>
+          {/* The owner's name opens Settings: the block is a door, not a label. "Demo" is said once, in the top bar. */}
+          {ws.settings.owner.name.trim() ? (
+            <div className="border-t border-stone/70 pt-3">
+              <Link
+                href={`${href("/app/settings")}#settings-ranch`}
+                prefetch={false}
+                className="-mx-1 flex min-h-11 items-center truncate rounded-lg px-1 text-sm font-semibold text-espresso underline-offset-4 hover:underline"
+              >
+                {ws.settings.owner.name}
+              </Link>
+            </div>
+          ) : null}
           <LocaleSwitcher className="-ms-2.5" />
         </div>
       </aside>
 
       <div className="flex min-w-0 flex-col">
         {/* Top bar */}
-        <header className="sticky top-0 z-30 border-b border-stone/60 bg-ivory">
-          {/* Phones only: on desktop the sidebar names the product and the estate. */}
-          <div className={cn("mx-auto flex h-14 max-w-6xl items-center px-4 sm:px-6 lg:hidden", voiceLab && testCall ? "gap-1" : "gap-3")}>
+        <header className="sticky top-0 z-30 bg-ivory">
+          {/* Phones only: on desktop the sidebar names the product and the estate. The dusk bar runs under the notch. */}
+          <div className={cn("naqah-dusk naqah-dusk-ui box-content flex h-14 items-center px-3 pt-[env(safe-area-inset-top)] sm:px-6 lg:hidden", voiceLab && testCall ? "gap-1" : "gap-1 sm:gap-3")}>
             <Logo locale={locale} href={href("/")} className="min-h-11" />
+            {/* Phones: "demo" is said once, here, so no second bar sits under the header. */}
+            {account ? null : (
+              <span role="note" className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-xs font-semibold text-brown sm:hidden">
+                <Flask size={14} className="shrink-0" aria-hidden />
+                <span>{m.common.demo.label}</span>
+              </span>
+            )}
             <div className={cn("ms-auto flex items-center", !(voiceLab && testCall) && "gap-1")}>
-              <LocaleSwitcher />
+              {!account && !isActive("/app/lab") && !isActive("/app") ? (
+                <Link href={href("/app/lab")} prefetch={false} aria-label={m.common.demo.simulateCall} title={m.common.demo.simulateCall} className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-brown hover:bg-espresso/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brown sm:hidden">
+                  <PhoneOutgoing size={16} aria-hidden />
+                </Link>
+              ) : null}
+              <LocaleSwitcher compact />
               {voiceLab ? (
                 <Link href={href("/app/voice-lab")} prefetch={false} aria-label={m.voiceLab.nav} className="inline-flex size-11 items-center justify-center rounded-full hover:bg-espresso/5">
                   <Microphone size={22} aria-hidden />
@@ -243,6 +257,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               ) : null}
               <Link
                 href={href("/app/settings")}
+                prefetch={false}
                 aria-label={m.common.nav.settings}
                 className="inline-flex size-11 items-center justify-center rounded-full hover:bg-espresso/5"
               >
@@ -250,16 +265,16 @@ export function AppShell({ children }: { children: ReactNode }) {
               </Link>
             </div>
           </div>
-          {account ? null : <DemoNotice showSimulate={!isActive("/app/lab") && !isActive("/app")} labHref={href("/app/lab")} />}
+          {account ? null : <DemoNotice showSimulate={!isActive("/app/lab") && !isActive("/app")} labHref={href("/app/lab")} setUpHref={href("/start")} />}
         </header>
 
-        <main id="main" tabIndex={-1} className="mx-auto w-full max-w-6xl flex-1 px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-6 focus:outline-none sm:px-6 lg:px-8 lg:pb-12 lg:pt-8">{children}</main>
+        <main id="main" tabIndex={-1} className="mx-auto w-full max-w-6xl flex-1 px-5 pb-[calc(6.5rem+env(safe-area-inset-bottom))] pt-5 focus:outline-none sm:px-6 lg:px-10 lg:pb-12 lg:pt-8">{children}</main>
       </div>
 
       {/* Bottom tabs (mobile) */}
       <nav
         aria-label={m.common.nav.main}
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-stone/70 bg-cream pb-[env(safe-area-inset-bottom)] lg:hidden"
+        className="naqah-dusk naqah-dusk-ui fixed inset-x-0 bottom-0 z-40 border-t border-stone pb-[env(safe-area-inset-bottom)] lg:hidden"
       >
         <div className={cn("mx-auto grid max-w-lg", nav.length > 4 ? "grid-cols-4" : "grid-cols-3")}>
           {nav.filter((n) => n.key !== "settings").map((item) => {
@@ -268,17 +283,18 @@ export function AppShell({ children }: { children: ReactNode }) {
               <Link
                 key={item.key}
                 href={href(item.path)}
+                prefetch={false}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "relative flex h-16 flex-col items-center justify-center gap-1 text-[0.72rem] font-semibold transition-colors duration-200 active:scale-95",
-                  active ? "text-espresso" : "text-muted",
+                  "naqah-press relative flex h-[3.75rem] flex-col items-center justify-center gap-1 text-[0.72rem] transition-colors duration-[var(--duration-micro)] focus-visible:-outline-offset-2 focus-visible:rounded-lg",
+                  active ? "font-semibold text-espresso" : "font-medium text-muted",
                 )}
               >
-                <span aria-hidden className={cn("absolute inset-x-6 top-0 h-[3px] rounded-b-full bg-brown transition-[opacity,transform] duration-300", active ? "opacity-100" : "scale-x-0 opacity-0")} />
+                <span aria-hidden className={cn("absolute inset-x-7 top-0 h-[3px] rounded-b-full bg-brown transition-[opacity,scale] duration-[var(--duration-confirm)] ease-[var(--ease-standard)]", active ? "opacity-100" : "scale-x-0 opacity-0")} />
                 <NavIcon icon={item.icon} active={active} />
                 <span className="max-w-full truncate px-1">{m.common.nav[item.key]}</span>
                 {item.key === "tickets" && openTasks > 0 ? (
-                  <span className="ltr-nums absolute top-2 start-1/2 ms-2.5 min-w-4 rounded-full bg-brown px-1 text-center text-[0.65rem] leading-4 text-cream">
+                  <span className="ltr-nums absolute top-2 start-1/2 ms-2.5 min-w-4 rounded-full bg-brown px-1 text-center text-[0.65rem] font-bold leading-4 text-cream">
                     {openTasks}
                   </span>
                 ) : null}
@@ -293,29 +309,30 @@ export function AppShell({ children }: { children: ReactNode }) {
 
 /**
  * Every record in this browser workspace is simulated (sample farm or Call Lab runs); real
- * calls don't reach it yet. Shown on every dashboard page so no one mistakes it for live data.
+ * calls don't reach it yet. One bar, identical on every dashboard page, so no one mistakes it for
+ * live data. The Call Lab remains reachable on narrow screens and from the bar on wider screens.
  */
-function DemoNotice({ showSimulate, labHref }: { showSimulate: boolean; labHref: string }) {
+function DemoNotice({ showSimulate, labHref, setUpHref }: { showSimulate: boolean; labHref: string; setUpHref: string }) {
   const { m } = useI18n();
   return (
-    <div role="note" className="border-t border-stone/60 bg-cream lg:border-t-0">
-      <div className="mx-auto flex min-h-11 max-w-6xl items-center gap-2 px-4 text-sm sm:px-6 lg:px-8">
+    <div role="note" className="hidden bg-cream sm:block">
+      <div className="mx-auto flex min-h-11 max-w-6xl items-center gap-2 px-4 text-sm sm:px-6 lg:px-10">
         <Flask size={16} className="shrink-0 text-brown" aria-hidden />
         <span className="shrink-0 font-semibold text-brown">{m.common.demo.label}</span>
         <span aria-hidden className="text-muted">·</span>
-        <span className="min-w-0 truncate text-muted sm:hidden">{m.common.demo.badge}</span>
-        <span className="hidden min-w-0 truncate text-muted sm:inline xl:hidden">{m.common.demo.noticeShort}</span>
+        <span className="min-w-0 truncate text-muted xl:hidden">{m.common.demo.noticeShort}</span>
         <span className="hidden min-w-0 truncate text-muted xl:inline">{m.common.demo.notice}</span>
         <div className="ms-auto flex shrink-0 items-center gap-1">
-          <div className="max-sm:hidden">
-            <DemoClock />
-          </div>
+          <DemoClock />
           {showSimulate ? (
-            <Link href={labHref} prefetch={false} className="naqah-nudge inline-flex min-h-11 items-center gap-1 font-semibold text-brown underline decoration-stone underline-offset-4 hover:decoration-brown">
+            <Link href={labHref} prefetch={false} className="inline-flex min-h-11 items-center gap-1 whitespace-nowrap font-semibold text-brown underline decoration-stone underline-offset-4 hover:decoration-brown focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brown">
               {m.common.demo.simulateCall}
-              <ArrowRight size={14} className="naqah-nudge-icon rtl:-scale-x-100" aria-hidden />
+              <PhoneOutgoing size={14} aria-hidden />
             </Link>
           ) : null}
+          <Link href={setUpHref} prefetch={false} className="ms-2 inline-flex min-h-11 items-center whitespace-nowrap font-semibold text-espresso underline decoration-stone underline-offset-4 hover:decoration-espresso focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brown">
+            {m.common.demo.setUp}
+          </Link>
         </div>
       </div>
     </div>

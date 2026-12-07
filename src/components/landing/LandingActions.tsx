@@ -33,9 +33,9 @@ export function DemoAction({ children, plan, plain = false, ...style }: DemoActi
     const [{ useWorkspaceStore }] = await loadDemo();
     const state = useWorkspaceStore.getState();
     if (plan) {
-      state.startDemo(locale, plan);
+      await state.startDemo(locale, plan);
     } else if (!state.workspace?.setupComplete) {
-      state.startDemo(locale);
+      await state.startDemo(locale);
     }
     startTransition(() => router.push(href("/app")));
   }

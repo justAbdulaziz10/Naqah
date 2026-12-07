@@ -130,6 +130,7 @@ function DemoLab() {
 
   const selectedAvailability = availabilityCopy(selected, ws, now, availability, fmt, m);
   const reportCallAvailability = availability.reportCall;
+  const canJumpToCall = selected === "report_call" && Boolean(reportCallAvailability.next) && !reportCallAvailability.due;
   const workerLanguageNotice = !isLiveCallLanguage(ws.settings.worker.language);
   const sessionActive = Boolean(session && !session.done);
 
@@ -173,7 +174,8 @@ function DemoLab() {
       {/* On a phone the call comes first, then the clock; on a wide screen the clock sits above both columns. */}
       <div className="grid min-w-0 gap-5 lg:grid-cols-[minmax(0,460px)_minmax(0,1fr)] lg:items-start">
         <div className="order-2 space-y-5 lg:order-first lg:col-span-2">
-        <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:justify-between">
+        {/* The phone card already says this on a phone; the line is for the wide layout, where the card sits beside the panel. */}
+        <div className="hidden items-start gap-2 lg:flex lg:flex-row lg:items-center lg:justify-between">
           <div className="flex items-start gap-2.5">
             <span className="shrink-0 whitespace-nowrap"><Badge tone={selectedAvailability.tone} dot>{m.lab.availability.label}</Badge></span>
             <p className="pt-0.5 text-sm leading-relaxed text-muted">
@@ -181,11 +183,6 @@ function DemoLab() {
               {selectedAvailability.time ? <> <bdi className="ltr-nums whitespace-nowrap">{selectedAvailability.time}</bdi></> : null}
             </p>
           </div>
-          {selectedAvailability.jump ? (
-            <Button variant="secondary" size="sm" onClick={jumpToCall} className="min-h-11">
-              {m.lab.availability.jumpToCall}
-            </Button>
-          ) : null}
         </div>
 
         <LabClockControls
@@ -204,27 +201,34 @@ function DemoLab() {
         </div>
         <div className="order-1 min-w-0 space-y-4 lg:order-none">
           {simulatorOpen ? (
-            <Suspense fallback={<div className="min-h-[390px] rounded-2xl border border-stone/70 bg-cream" role="status" aria-label={m.lab.phone.callReady} />}>
-              <LabSimulator
-                ws={ws}
-                now={now}
-                m={m}
-                locale={locale}
-                t={t}
-                blockedReason={selectedAvailability.enabled ? null : selectedAvailability.text}
-                launch={launch}
-                onLaunchHandled={clearLaunch}
-              />
-            </Suspense>
+            <>
+              <Suspense fallback={<div className="min-h-[390px] rounded-2xl border border-stone/70 bg-cream" role="status" aria-label={m.lab.phone.callReady} />}>
+                <LabSimulator
+                  ws={ws}
+                  now={now}
+                  m={m}
+                  locale={locale}
+                  t={t}
+                  blockedReason={selectedAvailability.enabled ? null : selectedAvailability.text}
+                  launch={launch}
+                  onLaunchHandled={clearLaunch}
+                />
+              </Suspense>
+              {canJumpToCall ? (
+                <Button variant="secondary" size="sm" onClick={jumpToCall} className="min-h-11">
+                  {m.lab.availability.jumpToCall}
+                </Button>
+              ) : null}
+            </>
           ) : (
             <>
-              <LabCallPreview selected={selected} ws={ws} m={m} availability={selectedAvailability} onStart={openSimulator} />
+              <LabCallPreview selected={selected} ws={ws} m={m} availability={selectedAvailability} onStart={openSimulator} onJump={selectedAvailability.jump ? jumpToCall : undefined} />
               {selected === "emergency" ? <EmergencyPanel ws={ws} m={m} t={t} /> : null}
             </>
           )}
         </div>
         <div className="order-3 min-w-0 lg:order-none">
-          <InsidePanel ws={ws} session={session} baseline={baseline} m={m} t={t} />
+          <InsidePanel ws={ws} session={session} baseline={baseline} started={lab.callStartedAt !== null} m={m} t={t} />
         </div>
       </div>
     </div>

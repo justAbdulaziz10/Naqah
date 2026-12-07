@@ -44,7 +44,8 @@ async function startDemo(page, locale, plan = "ultimate") {
 
 /** Answer a Lab call by clicking quick replies (preferring `pref`) or filling inputs, until no input is offered. */
 async function driveCall(page, pref, transcript) {
-  const area = page.locator("div.border-t").filter({ has: page.locator("button") }).last();
+  // The simulator's reply sheet inside the phone (replies and the text field); the call keys sit outside it.
+  const area = page.locator("[data-lab-replies]").last();
   const skip = /End call|Start preview|Close preview|Send|إنهاء|بدء التجربة|إغلاق|إرسال/i;
   let idle = 0;
   for (let i = 0; i < 60; i++) {
@@ -130,7 +131,8 @@ const commands = {
       await startDemo(page, LOCALE);
       const before = await readWs(page);
       await page.goto(`${BASE}/${LOCALE}/app/lab`, { waitUntil: "networkidle" });
-      await page.getByRole("button", { name: LOCALE === "ar" ? "اتصل بأحمد الآن · محاكاة" : "Call Ahmed now · Simulation" }).click();
+      // The phone's green answer key starts the simulated call.
+      await page.locator("[data-lab-start]").first().click();
       await driveCall(page, /needs attention|تحتاج|^Sick$|^مريضة$|^No, that|^لا، بس|Running low|قارب/, transcript);
       let ws = await readWs(page);
       check("report saved", ws.reports.length === before.reports.length + 1, `${before.reports.length} → ${ws.reports.length}`);
@@ -192,6 +194,9 @@ const commands = {
       await page.getByLabel(ar ? "الوقت" : "Time", { exact: true }).fill("17:00");
       await page.getByLabel(ar ? "يومك" : "Your day", { exact: true }).selectOption("4");
       await page.getByLabel(ar ? "وقتك" : "Your time", { exact: true }).fill("19:00");
+      // On a phone the method and question list sit behind one button; open it first.
+      const changeQuestions = page.getByRole("button", { name: ar ? "تغيير الطريقة أو الأسئلة" : "Change the mode or the questions" });
+      if (await changeQuestions.isVisible().catch(() => false)) await changeQuestions.click();
       await page.getByLabel(ar ? "أضف سؤال" : "Add a question").fill(ar ? "هل الماء متوفر؟" : "Is water available?");
       await page.getByRole("button", { name: ar ? "إضافة" : "Add", exact: true }).click();
       await next().click();
@@ -356,7 +361,9 @@ const commands = {
     };
     const pickScenario = async (en, arName, startCall = true) => {
       await page.goto(`${BASE}/${LOCALE}/app/lab`, { waitUntil: "networkidle" });
-      await page.getByRole("button", { name: ar ? arName : en }).first().click();
+      // The scenario picker is a radio group; older builds used plain buttons.
+      const name = ar ? arName : en;
+      await page.getByRole("radio", { name }).or(page.getByRole("button", { name })).first().click();
       if (!startCall) return;
       await page.getByRole("button", { name: ar ? "بدء التجربة" : "Start preview" }).click();
     };
@@ -436,12 +443,13 @@ const commands = {
       check("emergency says the worker calls the owner directly", /Emergency calls go directly to the owner|اتصالات الطوارئ تذهب للمالك مباشرة/.test(text));
       check("emergency saves nothing", JSON.stringify((await readWs(page)).calls) === before);
     });
-    // Settings: Reset demo (window.confirm) clears the workspace. Last, because it wipes state.
+    // Settings: Reset demo (confirmed in the app's own dialog) clears the workspace. Last, because it wipes state.
     await step("settings-reset", async () => {
       await page.goto(`${BASE}/${LOCALE}/app/settings`, { waitUntil: "networkidle" });
-      page.once("dialog", (d) => d.accept());
+      // Reset asks in the app's own dialog, then returns to the landing.
       await page.getByRole("button", { name: ar ? "إعادة ضبط العرض" : "Reset demo" }).click();
-      await page.waitForTimeout(500);
+      await page.getByRole("dialog").getByRole("button", { name: ar ? "إعادة الضبط" : /^Reset$/ }).click();
+      await page.waitForTimeout(800);
       check("settings Reset demo clears the workspace", (await readWs(page)) === null);
     });
     check("no page errors", errors.length === 0, errors);

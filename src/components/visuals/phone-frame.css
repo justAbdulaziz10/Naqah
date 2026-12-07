@@ -1,0 +1,176 @@
+/*
+ * A modern handset, drawn in CSS: 71.5 × 146.7 body, a thin warm-metal band, an even black bezel,
+ * the island cutout, a status bar and the home indicator. Every length is a share of the body width
+ * (cqw on the wrapper), so the device keeps its proportions at any size.
+ * Static: no animation, one drop shadow on the frame, no filters.
+ */
+.pf {
+  container-type: inline-size;
+  position: relative;
+  flex: none;
+}
+
+/* The body: the metal band is the padding; its edge catches a hairline of light. */
+.pf-body {
+  --pf-band: 1.15cqw;
+  --pf-bezel: 2.5cqw;
+  position: relative;
+  aspect-ratio: 71.5 / 146.7;
+  padding: var(--pf-band);
+  border-radius: 16.8cqw;
+  background:
+    linear-gradient(115deg, #d9c8af 0%, #8d7a64 14%, #b9a68d 38%, #6f604f 62%, #c8b69c 86%, #8a7863 100%);
+  box-shadow:
+    inset 0 0 0 0.35cqw rgba(255, 248, 236, 0.32),
+    0 3cqw 9cqw -2cqw rgba(0, 0, 0, 0.55);
+}
+
+/* Side keys, on the physical sides like the real device: action and volume on the left, power on the right. */
+.pf-body::before,
+.pf-body::after {
+  content: "";
+  position: absolute;
+  width: 1cqw;
+  border-radius: 0.5cqw;
+  background: #8d7a64;
+}
+.pf-body::before {
+  left: -0.7cqw;
+  top: 19%;
+  height: 31.5%;
+  background: linear-gradient(
+    180deg,
+    #a8957c 0 15.9%,
+    transparent 15.9% 31.7%,
+    #a8957c 31.7% 61.9%,
+    transparent 61.9% 69.8%,
+    #a8957c 69.8% 100%
+  );
+}
+.pf-body::after {
+  right: -0.7cqw;
+  top: 29%;
+  height: 14%;
+  background: #a8957c;
+}
+
+/* The screen: a black bezel (the border) around the display. */
+.pf-screen {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  border: var(--pf-bezel) solid #050404;
+  border-radius: calc(16.8cqw - var(--pf-band));
+}
+/* Default display colours; zero specificity, so a screen class (dusk, night) sets its own. */
+:where(.pf-screen) {
+  background: #0d0a08;
+  color: #f6eee0;
+}
+
+/*
+ * Status bar: three columns, the island in the middle. The time takes the start column, the signal,
+ * Wi-Fi and battery the end column, so an Arabic screen mirrors it the way the system does in RTL.
+ */
+.pf-status {
+  position: relative;
+  z-index: 2;
+  flex: none;
+  display: grid;
+  grid-template-columns: 1fr 29.5cqw 1fr;
+  align-items: center;
+  padding-top: 2.5cqw;
+  height: 13.4cqw;
+  font-family: system-ui, sans-serif;
+  pointer-events: none;
+}
+.pf-island {
+  align-self: start;
+  height: 8.6cqw;
+  border-radius: 999px;
+  background: #000;
+}
+.pf-time,
+.pf-icons {
+  display: flex;
+  justify-content: center;
+  align-self: start;
+  height: 8.6cqw;
+  align-items: center;
+}
+.pf-time {
+  font-size: 3.9cqw;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+.pf-icons svg { width: 16.5cqw; height: auto; }
+
+.pf-home {
+  position: absolute;
+  z-index: 2;
+  bottom: 1.9cqw;
+  left: 50%;
+  translate: -50% 0;
+  width: 31.5cqw;
+  height: 1.25cqw;
+  border-radius: 999px;
+  background: rgba(253, 250, 243, 0.82);
+  pointer-events: none;
+}
+
+/*
+ * Call keys: a round disc with a small label under it, as on the phone's call screens. Discs are
+ * translucent white; the end key red, the answer key green, a key that is on turns white.
+ * A key that cannot be used here is dimmed, as the phone dims keys that are unavailable.
+ */
+.pf-keys {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  row-gap: 4.5cqw;
+  justify-items: center;
+  align-items: start;
+}
+.pf-key {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.8cqw;
+  min-width: 44px;
+  max-width: 100%;
+  border-radius: 0.75rem;
+  font-size: clamp(0.625rem, 3.1cqw, 0.75rem);
+  font-weight: 500;
+  line-height: 1.25;
+  text-align: center;
+  color: rgba(255, 255, 255, 0.92);
+}
+.pf-key-dim { opacity: 0.5; }
+.pf-key-disc {
+  display: grid;
+  place-items: center;
+  width: max(44px, 18cqw);
+  aspect-ratio: 1;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+  color: #fff;
+}
+.pf-key-disc svg { width: 44%; height: 44%; }
+.pf-key-disc[data-tone="small"] { width: max(32px, 12cqw); }
+.pf-key-disc[data-tone="end"] { background: #ff3b30; }
+.pf-key-disc[data-tone="accept"] { background: #34c759; }
+.pf-key-disc[data-tone="on"] { background: #fff; color: #1d1611; }
+button.pf-key:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+button.pf-key:disabled { opacity: 0.45; cursor: not-allowed; }
+button.pf-key .pf-key-disc { transition: background-color 150ms ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  button.pf-key .pf-key-disc { transition: none; }
+}
+
+/* Live captions: the words of the call, shown between the caller and the keys. */
+.pf-captions {
+  border-radius: 5cqw;
+  background: rgba(255, 255, 255, 0.07);
+}

@@ -1,7 +1,7 @@
 "use client";
 
 import { CaretRight, ClipboardText } from "@phosphor-icons/react";
-import { healthMark } from "@/components/visuals/HerdMarks";
+import { HealthCamel } from "@/components/visuals/HerdMarks";
 import type { Camel, Workspace } from "@/domain";
 import { useI18n } from "@/i18n/client";
 import { cn } from "@/lib/cn";
@@ -45,11 +45,12 @@ export function CamelRow({ ws, camel, now, highlighted, compact, onOpen }: {
         highlighted && "bg-ivory",
       )}
     >
-      <span aria-hidden className={cn("mt-2 size-3 shrink-0 rounded-full", healthMark[camel.health])} />
+      <span aria-hidden className="flex w-9 shrink-0 justify-center pt-1"><HealthCamel health={camel.health} className={compact ? "h-5" : "h-7"} /></span>
       <span className="min-w-0 flex-1">
         <span className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
           <span className={cn("font-semibold leading-snug text-espresso", compact ? "text-base" : "text-lg")}>{camel.name}</span>
-          {compact ? null : <HealthBadge health={camel.health} />}
+          {/* The health word stays on every row, so the group heading is never the only place it is said. */}
+          <HealthBadge health={camel.health} />
         </span>
         {attention && camel.healthNote ? <span className="mt-1 block text-[1.0625rem] leading-relaxed text-espresso">{camel.healthNote}</span> : null}
         <span className="mt-0.5 flex flex-wrap gap-x-2 text-sm text-muted">

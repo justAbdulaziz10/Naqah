@@ -3,13 +3,34 @@
  * sample farm for the investor demo ("Explore the demo").
  */
 import { RESOURCE_KINDS } from "./catalog";
-import { atRiyadhTime, HOUR, MINUTE } from "./clock";
+import { atRiyadhTime, DAY, HOUR, MINUTE } from "./clock";
 import { nextScheduledCall } from "./schedule";
 import { uid } from "./id";
 import type { Camel, Criterion, EmergencyCategory, Locale, Plan, Resource, Workspace } from "./types";
 
 /** Made up for the sample farm. It may belong to a real person, so nothing may contact it. */
-export const SAMPLE_WORKER_PHONE = "+966 50 778 2190";
+export const SAMPLE_WORKER_PHONE = "+966 50 000 0190";
+/** Made up for the sample farm, like the worker's number. */
+export const SAMPLE_OWNER_PHONE = "+966 55 000 0344";
+const SAMPLE_FARM_NAMES = new Set(["عزبة الصفراء", "Al Safra Ranch"]);
+
+
+/**
+ * Sample ranches saved in a browser before the sample numbers changed still hold the old ones, which may
+ * belong to real people. Give the sample ranch today's made-up numbers; any other ranch is left as it is.
+ */
+export function withCurrentSampleContacts(ws: Workspace): Workspace {
+  if (!SAMPLE_FARM_NAMES.has(ws.settings.farm.name)) return ws;
+  if (ws.settings.worker.phone === SAMPLE_WORKER_PHONE && ws.settings.owner.phone === SAMPLE_OWNER_PHONE) return ws;
+  return {
+    ...ws,
+    settings: {
+      ...ws.settings,
+      owner: { ...ws.settings.owner, phone: SAMPLE_OWNER_PHONE },
+      worker: { ...ws.settings.worker, phone: SAMPLE_WORKER_PHONE },
+    },
+  };
+}
 
 export function defaultCriteria(): Criterion[] {
   return (["sick_camel", "missing_camel", "low_feed", "low_water", "fence_damage", "medicine_low"] as const).map((kind) => ({
@@ -102,7 +123,13 @@ const CAMELS: Record<Locale, [string, string, Camel["sex"], number][]> = {
  * Sample farm with one prior report (yesterday, end of workday), so every
  * screen has real-looking content before the investor runs a call.
  */
-export function createDemoWorkspace(locale: Locale, plan: Plan = "ultimate", realNow = new Date()): Workspace {
+export function createDemoWorkspace(
+  locale: Locale,
+  plan: Plan = "ultimate",
+  realNow = new Date(),
+  /** Adds weeks of history on top of the sample (see demoHistory.ts); kept out of this module so pages that only need the store stay light. */
+  options: { history?: (ws: Workspace, locale: Locale, realNow: Date) => Workspace } = {},
+): Workspace {
   const ws = createEmptyWorkspace(plan);
   const ar = locale === "ar";
   const yesterday = atRiyadhTime(realNow, 17, 40, -1);
@@ -111,7 +138,7 @@ export function createDemoWorkspace(locale: Locale, plan: Plan = "ultimate", rea
   const ownerCall = yesterday.getTime() + 80 * MINUTE;
 
   ws.setupComplete = true;
-  ws.settings.owner = { name: ar ? "عبدالله الدوسري" : "Abdullah Al-Dosari", phone: "+966 55 012 3344" };
+  ws.settings.owner = { name: ar ? "عبدالله الدوسري" : "Abdullah Al-Dosari", phone: SAMPLE_OWNER_PHONE };
   ws.settings.farm = {
     name: ar ? "عزبة الصفراء" : "Al Safra Ranch",
     location: ar ? "الخرج، منطقة الرياض" : "Al-Kharj, Riyadh Region",
@@ -272,21 +299,20 @@ export function createDemoWorkspace(locale: Locale, plan: Plan = "ultimate", rea
     },
   );
 
-  // Basic demo: start the clock 2 minutes before the next weekly report call so the scheduled call
-  // can be shown immediately, and move the sample report to last week's call.
+  if (options.history) return options.history(ws, locale, realNow);
+  // Small domain fixture used by call simulations and tests; keep its one-report rhythm.
   const nextCall = plan === "basic" ? nextScheduledCall(realNow, plan, ws.settings.callSchedule) : null;
   if (nextCall) {
-    const start = nextCall;
-    ws.clockOffsetMs = start.getTime() - 2 * MINUTE - realNow.getTime();
-    const shift = start.getTime() - 7 * 24 * HOUR + 12 * MINUTE - yesterday.getTime();
-    const move = (v: string) => new Date(new Date(v).getTime() + shift).toISOString();
+    ws.clockOffsetMs = nextCall.getTime() - 2 * MINUTE - realNow.getTime();
+    const shift = nextCall.getTime() - 7 * DAY + 12 * MINUTE - yesterday.getTime();
+    const move = (value: string) => new Date(Date.parse(value) + shift).toISOString();
     ws.reports[0].at = move(ws.reports[0].at);
     ws.lastUpdateAt = ws.reports[0].at;
-    for (const c of ws.calls) c.at = move(c.at);
-    for (const e of ws.events) e.at = move(e.at);
-    for (const c of ws.camels) if (c.updatedAt) c.updatedAt = move(c.updatedAt);
-    for (const r of ws.resources) if (r.updatedAt) r.updatedAt = move(r.updatedAt);
-    for (const q of ws.settings.customQuestions) q.createdAt = move(q.createdAt);
+    for (const call of ws.calls) call.at = move(call.at);
+    for (const event of ws.events) event.at = move(event.at);
+    for (const camel of ws.camels) if (camel.updatedAt) camel.updatedAt = move(camel.updatedAt);
+    for (const resource of ws.resources) if (resource.updatedAt) resource.updatedAt = move(resource.updatedAt);
+    for (const question of ws.settings.customQuestions) question.createdAt = move(question.createdAt);
   }
   return ws;
 }

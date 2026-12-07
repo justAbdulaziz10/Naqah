@@ -1,7 +1,8 @@
 import { dayKey } from "@/domain";
-import type { CallEntry, CallGroup } from "@/components/dashboard/callStories";
+import type { CallEntry, CallGroup, ReportStory } from "@/components/dashboard/callStories";
 
-export const CALL_HISTORY_PAGE_DAYS = 14;
+/** About a week and a half per page; quiet days inside it fold, so the page stays short. */
+export const CALL_HISTORY_PAGE_DAYS = 10;
 
 /** `entries` are newest first, as returned by `callEntries`. Only buckets in the visible window are built. */
 export function pageCallEntries(
@@ -44,4 +45,38 @@ export function pageCallEntries(
     if (group) days.push([key, group]);
   }
   return { days, hasEarlier };
+}
+
+/**
+ * A report that needs no second look: it was saved on the first call, flagged nothing, the owner's
+ * update (if any) went through and nothing was carried back to the worker.
+ */
+export function isQuietEntry(entry: CallEntry): entry is ReportStory {
+  if (entry.type !== "report" || !entry.report) return false;
+  if (entry.call.outcome !== "completed" || entry.report.findings.length || entry.deliveries.length) return false;
+  return entry.briefings.length === 0 || entry.briefings.some((call) => call.outcome === "completed");
+}
+
+export type CallDayBlock =
+  | { type: "day"; key: string; entries: CallEntry[] }
+  | { type: "quiet"; key: string; days: [string, ReportStory[]][] };
+
+/**
+ * Folds consecutive quiet days into one block. The newest visible day always stays a full day: it is
+ * the latest news. Days with anything else (a finding, a retry, a missed run, a follow-up) stay full.
+ */
+export function foldQuietDays(days: [string, CallEntry[]][]): CallDayBlock[] {
+  const blocks: CallDayBlock[] = [];
+  days.forEach(([key, entries], index) => {
+    const quiet = index > 0 && entries.every(isQuietEntry);
+    if (!quiet) {
+      blocks.push({ type: "day", key, entries });
+      return;
+    }
+    const last = blocks.at(-1);
+    const day: [string, ReportStory[]] = [key, entries as ReportStory[]];
+    if (last?.type === "quiet") last.days.push(day);
+    else blocks.push({ type: "quiet", key, days: [day] });
+  });
+  return blocks;
 }

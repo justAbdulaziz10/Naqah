@@ -10,29 +10,33 @@ import { useHashTarget } from "@/components/dashboard/useHashTarget";
 import { CALL_ATTEMPTS } from "@/components/dashboard/callStatus";
 import { callKindLabel } from "@/components/dashboard/callLabels";
 import { AttemptDots, type AttemptMark } from "@/components/visuals/AttemptDots";
-import { useCallSentence } from "@/components/schedule/ReportCallSection";
+import { useCallSentence } from "@/components/schedule/useCallSentence";
 import { useScheduledCallsOn } from "@/components/schedule/useScheduledCalls";
 import { CallActivity } from "@/components/visuals/CallActivity";
 import { ReportFlow, type FlowStep } from "@/components/visuals/ReportFlow";
 import { Button, ButtonLink, Card, Segmented } from "@/components/ui";
 import { latestReportCall } from "@/domain";
+import { DAY } from "@/domain/clock";
 import type { CallLog, Workspace } from "@/domain";
 import { useI18n } from "@/i18n/client";
 import { cn } from "@/lib/cn";
 import { useIsAccount, useNow, useWorkspace } from "@/store/workspace";
-import { CALL_HISTORY_PAGE_DAYS, pageCallEntries } from "@/components/calls/paging";
+import { CALL_HISTORY_PAGE_DAYS, foldQuietDays, pageCallEntries } from "@/components/calls/paging";
+import { QuietDays } from "@/components/calls/QuietDays";
 
 type CallFilter = "all" | CallGroup;
 
 const attemptMark = (call: CallLog): AttemptMark => (call.outcome === "no_answer" ? "no_answer" : call.outcome === "rejected" ? "rejected" : call.party === "worker" ? "answered" : "owner");
 
 function Direction({ call, worker }: { call: CallLog; worker: string }) {
-  const { m } = useI18n();
+  const { m, dir } = useI18n();
   const v = m.visual.calls;
   const other = call.party === "worker" ? worker : v.you;
   const [from, to] = call.direction === "inbound" ? [other, v.naqah] : [v.naqah, other];
+  // The row carries its own direction: the caller sits on the start side and the arrow points at the callee,
+  // whatever the sibling <time> (.ltr-nums) does to the surrounding bidi context.
   return (
-    <span className="inline-flex items-center gap-1.5">
+    <span dir={dir} className="inline-flex items-center gap-1.5">
       {/* One sentence for screen readers ("NAQAH to Ahmed"); the arrow form is for the eye. */}
       <span className="sr-only">{v.direction(from, to)}</span>
       <span aria-hidden>{from}</span>
@@ -215,9 +219,38 @@ export default function CallsPage() {
     () => pageCallEntries(entries, filter, visibleDayCount),
     [entries, filter, visibleDayCount],
   );
+  const blocks = useMemo(() => foldQuietDays(days), [days]);
+  const [openRuns, setOpenRuns] = useState<ReadonlySet<string>>(() => new Set());
+  // A link to a report inside folded days unfolds them, so the link lands on its row.
+  const [unfoldedFor, setUnfoldedFor] = useState<string | null>(null);
+  if (linked && linked !== unfoldedFor) {
+    const run = blocks.find((block) => block.type === "quiet" && block.days.some(([, stories]) => stories.some((story) => story.report?.id === linked)));
+    if (run) {
+      setUnfoldedFor(linked);
+      if (!openRuns.has(run.key)) setOpenRuns(new Set(openRuns).add(run.key));
+    }
+  }
+  function toggleRun(key: string) {
+    setOpenRuns((current) => {
+      const next = new Set(current);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  }
 
   if (!ws) return null;
   const worker = ws.settings.worker.name.trim() || m.app.overview.unnamedWorker;
+  // The page's answer: the latest call and how the week went, before any filter or chart.
+  const lastCall = ws.calls.reduce<CallLog | null>((latest, call) => (!latest || Date.parse(call.at) > Date.parse(latest.at) ? call : latest), null);
+  const weekCount = ws.calls.filter((call) => now.getTime() - Date.parse(call.at) < 7 * DAY).length;
+  const lastOutcome = lastCall
+    ? lastCall.outcome === "no_answer" ? m.app.calls2.outcomeNoAnswer
+      : lastCall.outcome === "rejected" ? m.app.calls2.outcomeRejected
+        : lastCall.kind === "worker_report" ? m.app.calls2.outcomeReport
+          : m.app.calls2.outcomeConnected
+    : null;
+  const answer = lastCall && lastOutcome ? m.app.calls2.answer(fmt.relative(lastCall.at, now), lastOutcome, m.app.calls2.thisWeek(weekCount)) : null;
   const openReport = openReportId ? ws.reports.find((report) => report.id === openReportId) ?? null : null;
 
   function closeReport() {
@@ -229,7 +262,7 @@ export default function CallsPage() {
     <div className="naqah-page space-y-6 pb-8">
       <PageHeader
         title={c.title}
-        lead={c.lead}
+        answer={answer}
         action={ws.calls.length ? (
           <Segmented
             value={filter}
@@ -251,18 +284,26 @@ export default function CallsPage() {
 
       {ws.calls.length ? (
         <>
-          <Card className="px-5 py-4 sm:px-7">
-            <CallActivity calls={ws.calls} now={now} />
-          </Card>
+          {/* Plain, not boxed: a box here would read as a second control under the filter. */}
+          <CallActivity calls={ws.calls} now={now} className="px-1" />
 
           {days.length ? (
             <div className="space-y-7">
               <div id="calls-history" className="space-y-7">
-                {days.map(([day, group]) => (
-                  <section key={day} aria-labelledby={`calls-day-${day}`}>
-                    <GroupLabel id={`calls-day-${day}`}>{fmt.date(group[0].at)}</GroupLabel>
+                {blocks.map((block) => block.type === "quiet" ? (
+                  <QuietDays
+                    key={`quiet-${block.key}`}
+                    id={block.key}
+                    days={block.days}
+                    expanded={openRuns.has(block.key)}
+                    onToggle={() => toggleRun(block.key)}
+                    onOpen={setOpenReportId}
+                  />
+                ) : (
+                  <section key={block.key} aria-labelledby={`calls-day-${block.key}`}>
+                    <GroupLabel id={`calls-day-${block.key}`}>{fmt.date(block.entries[0].at)}</GroupLabel>
                     <Card className="naqah-stagger divide-y divide-stone/70 overflow-hidden">
-                      {group.map((entry, index) => (
+                      {block.entries.map((entry, index) => (
                         <div key={entry.id} style={{ "--i": index } as CSSProperties}>
                           {entry.type === "report"
                             ? <StoryRow story={entry} worker={worker} onOpen={() => entry.report && setOpenReportId(entry.report.id)} />
@@ -292,6 +333,8 @@ export default function CallsPage() {
           )}
         </>
       ) : <EmptyCalls ws={ws} worker={worker} account={account} />}
+
+      <p className="text-sm text-muted">{c.lead}</p>
 
       {openReport ? <ReportSheet ws={ws} report={openReport} worker={worker} onClose={closeReport} /> : null}
     </div>

@@ -1,7 +1,7 @@
 "use client";
 
 import { WEEKDAY_LABELS } from "@/domain/catalog";
-import { isCompleteCallSchedule, nextScheduledCall, upcomingReportCall } from "@/domain/schedule";
+import { isCallTime, isCompleteCallSchedule, nextScheduledCall } from "@/domain/schedule";
 import type { CallSchedule, Weekday, Workspace } from "@/domain/types";
 import { useI18n } from "@/i18n/client";
 import { cn } from "@/lib/cn";
@@ -10,28 +10,23 @@ import { ownerCallsBeforeWorker } from "@/components/dashboard/callStatus";
 import { StepField, StepInput, StepSelect } from "@/components/setup/onboarding/WizardParts";
 import { WeekStrip } from "@/components/visuals/WeekStrip";
 import type { SetupFieldsProps } from "@/components/setup/types";
+import { useCallSentence } from "./useCallSentence";
 
 export { upcomingReportCall } from "@/domain/schedule";
+
+/**
+ * The help line under a time field: the chosen time the way the rest of the app writes it («5:00 م»),
+ * since the native picker shows its own format. "Riyadh time" alone until a time is chosen.
+ */
+function useTimeHint(time: string | undefined) {
+  const { m, fmt } = useI18n();
+  return time && isCallTime(time) ? m.setup.call.timeHintAt(fmt.time(new Date(`2026-01-01T${time}:00+03:00`))) : m.setup.call.timeHint;
+}
 
 /**
  * The scheduled report call in one plain sentence, e.g. "NAQAH will call Ahmed every Thursday at 5:00 PM."
  * null while the schedule is unfinished. Used by setup, Settings and the dashboard.
  */
-export function useCallSentence(ws: Workspace | null): { sentence: string; next: Date; worker: string; when: string } | null {
-  const { m, t, fmt, locale } = useI18n();
-  const now = useNow();
-  if (!ws) return null;
-  const { plan, worker, callSchedule } = ws.settings;
-  const next = upcomingReportCall(ws, now);
-  if (!next || !callSchedule) return null;
-  const name = worker.name.trim() || m.setup.call.workerFallback;
-  const time = fmt.time(next);
-  const sentence = plan === "basic" && callSchedule.day !== null
-    ? m.setup.call.sentenceWeekly(name, t(WEEKDAY_LABELS[callSchedule.day]), time)
-    : m.setup.call.sentenceDaily(name, time);
-  return { sentence, next, worker: name, when: `${fmt.date(next)}${locale === "ar" ? "، " : ", "}${fmt.relative(next, now)}` };
-}
-
 /** The owner's own call in one plain sentence. null while that schedule is unfinished. */
 export function useOwnerCallSentence(ws: Workspace | null): string | null {
   const { m, t, fmt } = useI18n();
@@ -64,6 +59,7 @@ export function ReportCallFields({ ws, onChange, showErrors = false, showSummary
   // Shown once the owner tries to continue (or has started choosing and left the day out).
   const needsDay = weekly && (schedule?.day ?? null) === null && (showErrors || Boolean(schedule?.time));
   const needsTime = showErrors && !schedule?.time;
+  const timeHint = useTimeHint(schedule?.time);
 
   function updateSchedule(patch: Partial<CallSchedule>) {
     onChange((current) => {
@@ -94,7 +90,7 @@ export function ReportCallFields({ ws, onChange, showErrors = false, showSummary
             )}
           </StepField>
         ) : null}
-        <StepField label={s.time} hint={s.timeHint} error={needsTime ? s.needTime : undefined}>
+        <StepField label={s.time} hint={timeHint} error={needsTime ? s.needTime : undefined}>
           {({ id, describedBy }) => (
             <StepInput
               id={id}
@@ -140,6 +136,7 @@ function OwnerCallFields({ ws, onChange, showErrors = false }: SetupFieldsProps)
   const schedule = ws.settings.ownerCallSchedule ?? null;
   const needsDay = weekly && (schedule?.day ?? null) === null && (showErrors || Boolean(schedule?.time));
   const needsTime = showErrors && !schedule?.time;
+  const timeHint = useTimeHint(schedule?.time);
 
   function updateSchedule(patch: Partial<CallSchedule>) {
     onChange((current) => {
@@ -172,7 +169,7 @@ function OwnerCallFields({ ws, onChange, showErrors = false }: SetupFieldsProps)
             )}
           </StepField>
         ) : null}
-        <StepField label={s.ownerTime} hint={s.timeHint} error={needsTime ? s.needTime : undefined}>
+        <StepField label={s.ownerTime} hint={timeHint} error={needsTime ? s.needTime : undefined}>
           {({ id, describedBy }) => (
             <StepInput
               id={id}
