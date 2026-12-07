@@ -11,6 +11,12 @@
     "text": "Wadha, not eating well. I’ll read everything back before anything is kept.",
     "src": "/audio/call/55103298.m4a"
   },
+  "74631793": {
+    "role": "ahmed",
+    "locale": "ar",
+    "text": "خلها فائتة",
+    "src": "/audio/call/74631793.m4a"
+  },
   "81343475": {
     "role": "naqah",
     "locale": "en",
@@ -568,5 +574,707 @@
     "locale": "en",
     "text": "I'll tell the worker: 1. You marked this as a task, any time: Fine 2. You marked this as a task, any time: Fine Shall I save these, or would you like to change something?",
     "src": "/audio/call/fb241c67.m4a"
+  },
+  "007f0960": {
+    "role": "ahmed",
+    "locale": "ar",
+    "text": "مهمة أو معلومة أو الوقت",
+    "src": "/audio/call/007f0960.m4a"
+  },
+  "1c563b70": {
+    "role": "ahmed",
+    "locale": "ar",
+    "text": "مهمة لأحمد",
+    "src": "/audio/call/1c563b70.m4a"
+  },
+  "1e0c87d8": {
+    "role": "ahmed",
+    "locale": "ar",
+    "text": "أشيل وحدة",
+    "src": "/audio/call/1e0c87d8.m4a"
+  },
+  "1f3d7731": {
+    "role": "ahmed",
+    "locale": "ar",
+    "text": "معلومة فقط",
+    "src": "/audio/call/1f3d7731.m4a"
+  },
+  "2a1fdca6": {
+    "role": "ahmed",
+    "locale": "ar",
+    "text": "تاريخ ثاني",
+    "src": "/audio/call/2a1fdca6.m4a"
+  },
+  "395e7f1b": {
+    "role": "ahmed",
+    "locale": "ar",
+    "text": "لا، شكراً",
+    "src": "/audio/call/395e7f1b.m4a"
+  },
+  "440e49e8": {
+    "role": "ahmed",
+    "locale": "ar",
+    "text": "أقولها من جديد",
+    "src": "/audio/call/440e49e8.m4a"
+  },
+  "4aedfb10": {
+    "role": "ahmed",
+    "locale": "ar",
+    "text": "لا، خلاص",
+    "src": "/audio/call/4aedfb10.m4a"
+  },
+  "4c2a3263": {
+    "role": "ahmed",
+    "locale": "ar",
+    "text": "أضيف وحدة",
+    "src": "/audio/call/4c2a3263.m4a"
+  },
+  "4d68571f": {
+    "role": "ahmed",
+    "locale": "ar",
+    "text": "1. تمام",
+    "src": "/audio/call/4d68571f.m4a"
+  },
+  "4f9d5c3b": {
+    "role": "ahmed",
+    "locale": "ar",
+    "text": "بكرة",
+    "src": "/audio/call/4f9d5c3b.m4a"
+  },
+  "51b5fd27": {
+    "role": "ahmed",
+    "locale": "ar",
+    "text": "ارجع للقائمة",
+    "src": "/audio/call/51b5fd27.m4a"
+  },
+  "67ba77b9": {
+    "role": "ahmed",
+    "locale": "ar",
+    "text": "المهام المفتوحة",
+    "src": "/audio/call/67ba77b9.m4a"
+  },
+  "75d2b4cc": {
+    "role": "ahmed",
+    "locale": "ar",
+    "text": "العلف والماء",
+    "src": "/audio/call/75d2b4cc.m4a"
+  },
+  "7f735924": {
+    "role": "ahmed",
+    "locale": "ar",
+    "text": "ألغها",
+    "src": "/audio/call/7f735924.m4a"
+  },
+  "876dc52d": {
+    "role": "ahmed",
+    "locale": "ar",
+    "text": "3. تمام",
+    "src": "/audio/call/876dc52d.m4a"
+  },
+  "8eabd8f8": {
+    "role": "ahmed",
+    "locale": "ar",
+    "text": "في أي وقت",
+    "src": "/audio/call/8eabd8f8.m4a"
+  },
+  "a207439c": {
+    "role": "ahmed",
+    "locale": "ar",
+    "text": "عدل وحدة",
+    "src": "/audio/call/a207439c.m4a"
+  },
+  "aea475d0": {
+    "role": "ahmed",
+    "locale": "ar",
+    "text": "إيه، احفظها",
+    "src": "/audio/call/aea475d0.m4a"
+  },
+  "b094edde": {
+    "role": "ahmed",
+    "locale": "ar",
+    "text": "آخر تحديث",
+    "src": "/audio/call/b094edde.m4a"
+  },
+  "b32a11c4": {
+    "role": "ahmed",
+    "locale": "ar",
+    "text": "اليوم لاحقاً",
+    "src": "/audio/call/b32a11c4.m4a"
+  },
+  "b50bf899": {
+    "role": "ahmed",
+    "locale": "ar",
+    "text": "رد",
+    "src": "/audio/call/b50bf899.m4a"
+  },
+  "bb7ed26b": {
+    "role": "ahmed",
+    "locale": "ar",
+    "text": "حالة الحلال",
+    "src": "/audio/call/bb7ed26b.m4a"
+  },
+  "bdc7aee6": {
+    "role": "ahmed",
+    "locale": "ar",
+    "text": "2. تمام",
+    "src": "/audio/call/bdc7aee6.m4a"
+  },
+  "f504ee04": {
+    "role": "ahmed",
+    "locale": "ar",
+    "text": "تمام",
+    "src": "/audio/call/f504ee04.m4a"
+  },
+  "fe26f36b": {
+    "role": "ahmed",
+    "locale": "ar",
+    "text": "إيه",
+    "src": "/audio/call/fe26f36b.m4a"
+  },
+  "0f768c1c": {
+    "role": "naqah",
+    "locale": "ar",
+    "text": "بقول للعامل: 1. حددتها مهمة، في أي وقت: تمام 2. حددتها مهمة، في أي وقت: تمام 3. حددتها مهمة، في أي وقت: تمام 4. حددتها معلومة فقط: تمام أحفظها، ولا تبي تغير شي؟",
+    "src": "/audio/call/0f768c1c.m4a"
+  },
+  "1276bc06": {
+    "role": "naqah",
+    "locale": "ar",
+    "text": "بقول للعامل: أحفظها، ولا تبي تغير شي؟",
+    "src": "/audio/call/1276bc06.m4a"
+  },
+  "1c1bbae3": {
+    "role": "naqah",
+    "locale": "ar",
+    "text": "بقول للعامل: 1. حددتها مهمة، في أي وقت: تمام 2. حددتها معلومة فقط: تمام 3. حددتها مهمة، في أي وقت: تمام أحفظها، ولا تبي تغير شي؟",
+    "src": "/audio/call/1c1bbae3.m4a"
+  },
+  "31ea292e": {
+    "role": "naqah",
+    "locale": "ar",
+    "text": "انحفظ. 3 تذكرة مهمة، ومكالمة واحدة للعامل. المكالمة لم تبدأ.",
+    "src": "/audio/call/31ea292e.m4a"
+  },
+  "37a90ce9": {
+    "role": "naqah",
+    "locale": "ar",
+    "text": "هذا التحديث. شكراً لك.",
+    "src": "/audio/call/37a90ce9.m4a"
+  },
+  "439766b0": {
+    "role": "naqah",
+    "locale": "ar",
+    "text": "بقول للعامل: 1. حددتها مهمة، في أي وقت: تمام 2. حددتها مهمة، في أي وقت: تمام 3. حددتها معلومة فقط: تمام 4. حددتها مهمة، في أي وقت: تمام أحفظها، ولا تبي تغير شي؟",
+    "src": "/audio/call/439766b0.m4a"
+  },
+  "43a170b5": {
+    "role": "naqah",
+    "locale": "ar",
+    "text": "بقول للعامل: 1. حددتها معلومة فقط: تمام 2. حددتها مهمة، في أي وقت: تمام 3. حددتها معلومة فقط: تمام أحفظها، ولا تبي تغير شي؟",
+    "src": "/audio/call/43a170b5.m4a"
+  },
+  "4724bb83": {
+    "role": "naqah",
+    "locale": "ar",
+    "text": "بقول للعامل: 1. حددتها مهمة، في أي وقت: تمام 2. حددتها مهمة، في أي وقت: تمام 3. حددتها معلومة فقط: تمام أحفظها، ولا تبي تغير شي؟",
+    "src": "/audio/call/4724bb83.m4a"
+  },
+  "47288f29": {
+    "role": "naqah",
+    "locale": "ar",
+    "text": "انحفظ. 2 تذكرة مهمة، ومكالمة واحدة للعامل. المكالمة لم تبدأ.",
+    "src": "/audio/call/47288f29.m4a"
+  },
+  "5179fedb": {
+    "role": "naqah",
+    "locale": "ar",
+    "text": "ما فيه تذاكر مهام مفتوحة.",
+    "src": "/audio/call/5179fedb.m4a"
+  },
+  "5fd3d669": {
+    "role": "naqah",
+    "locale": "ar",
+    "text": "بقول للعامل: 1. حددتها مهمة، في أي وقت: تمام 2. حددتها مهمة، في أي وقت: تمام 3. حددتها مهمة، في أي وقت: تمام أحفظها، ولا تبي تغير شي؟",
+    "src": "/audio/call/5fd3d669.m4a"
+  },
+  "66bcb2dd": {
+    "role": "naqah",
+    "locale": "ar",
+    "text": "بقول للعامل: 1. حددتها مهمة، في أي وقت: تمام 2. حددتها معلومة فقط: تمام 3. حددتها معلومة فقط: تمام أحفظها، ولا تبي تغير شي؟",
+    "src": "/audio/call/66bcb2dd.m4a"
+  },
+  "b402a512": {
+    "role": "naqah",
+    "locale": "ar",
+    "text": "بقول للعامل: 1. حددتها مهمة، في أي وقت: تمام 2. حددتها مهمة، في أي وقت: تمام 3. حددتها مهمة، في أي وقت: تمام 4. حددتها مهمة، في أي وقت: تمام أحفظها، ولا تبي تغير شي؟",
+    "src": "/audio/call/b402a512.m4a"
+  },
+  "d21ceb3b": {
+    "role": "naqah",
+    "locale": "ar",
+    "text": "بقول للعامل: 1. حددتها معلومة فقط: تمام 2. حددتها مهمة، في أي وقت: تمام 3. حددتها مهمة، في أي وقت: تمام أحفظها، ولا تبي تغير شي؟",
+    "src": "/audio/call/d21ceb3b.m4a"
+  },
+  "d36414ca": {
+    "role": "naqah",
+    "locale": "ar",
+    "text": "بقول للعامل: 1. حددتها مهمة، في أي وقت: تمام 2. حددتها مهمة، في أي وقت: تمام 3. حددتها معلومة فقط: تمام 4. حددتها معلومة فقط: تمام أحفظها، ولا تبي تغير شي؟",
+    "src": "/audio/call/d36414ca.m4a"
+  },
+  "ff726b56": {
+    "role": "naqah",
+    "locale": "ar",
+    "text": "وش تبي تغير في هذي: ؟",
+    "src": "/audio/call/ff726b56.m4a"
+  },
+  "01263821": {
+    "role": "ahmed",
+    "locale": "en",
+    "text": "2. Fine",
+    "src": "/audio/call/01263821.m4a"
+  },
+  "14999d70": {
+    "role": "ahmed",
+    "locale": "en",
+    "text": "Tomorrow",
+    "src": "/audio/call/14999d70.m4a"
+  },
+  "251e2389": {
+    "role": "ahmed",
+    "locale": "en",
+    "text": "A task for Ahmed",
+    "src": "/audio/call/251e2389.m4a"
+  },
+  "2d5d4279": {
+    "role": "ahmed",
+    "locale": "en",
+    "text": "Cancel",
+    "src": "/audio/call/2d5d4279.m4a"
+  },
+  "3d40b562": {
+    "role": "ahmed",
+    "locale": "en",
+    "text": "Later today",
+    "src": "/audio/call/3d40b562.m4a"
+  },
+  "513a45ae": {
+    "role": "ahmed",
+    "locale": "en",
+    "text": "Another date",
+    "src": "/audio/call/513a45ae.m4a"
+  },
+  "5fe0bed9": {
+    "role": "ahmed",
+    "locale": "en",
+    "text": "Feed and water",
+    "src": "/audio/call/5fe0bed9.m4a"
+  },
+  "632d7b87": {
+    "role": "ahmed",
+    "locale": "en",
+    "text": "Yes, save them",
+    "src": "/audio/call/632d7b87.m4a"
+  },
+  "6fdff5ca": {
+    "role": "ahmed",
+    "locale": "en",
+    "text": "Yes, I do",
+    "src": "/audio/call/6fdff5ca.m4a"
+  },
+  "7ba0c131": {
+    "role": "ahmed",
+    "locale": "en",
+    "text": "Open tasks",
+    "src": "/audio/call/7ba0c131.m4a"
+  },
+  "7c5cc0fc": {
+    "role": "ahmed",
+    "locale": "en",
+    "text": "Herd status",
+    "src": "/audio/call/7c5cc0fc.m4a"
+  },
+  "804438a3": {
+    "role": "ahmed",
+    "locale": "en",
+    "text": "Information only",
+    "src": "/audio/call/804438a3.m4a"
+  },
+  "8503605e": {
+    "role": "ahmed",
+    "locale": "en",
+    "text": "Back to the list",
+    "src": "/audio/call/8503605e.m4a"
+  },
+  "9449a0ea": {
+    "role": "ahmed",
+    "locale": "en",
+    "text": "3. Fine",
+    "src": "/audio/call/9449a0ea.m4a"
+  },
+  "af60edb2": {
+    "role": "ahmed",
+    "locale": "en",
+    "text": "Yes",
+    "src": "/audio/call/af60edb2.m4a"
+  },
+  "b8d0afd0": {
+    "role": "ahmed",
+    "locale": "en",
+    "text": "No, that's all",
+    "src": "/audio/call/b8d0afd0.m4a"
+  },
+  "c6380106": {
+    "role": "ahmed",
+    "locale": "en",
+    "text": "Add one",
+    "src": "/audio/call/c6380106.m4a"
+  },
+  "c6778341": {
+    "role": "ahmed",
+    "locale": "en",
+    "text": "No, thanks",
+    "src": "/audio/call/c6778341.m4a"
+  },
+  "c6feaa7c": {
+    "role": "ahmed",
+    "locale": "en",
+    "text": "Last update",
+    "src": "/audio/call/c6feaa7c.m4a"
+  },
+  "cf6008f3": {
+    "role": "ahmed",
+    "locale": "en",
+    "text": "Remove one",
+    "src": "/audio/call/cf6008f3.m4a"
+  },
+  "d0f3fa84": {
+    "role": "ahmed",
+    "locale": "en",
+    "text": "1. Fine",
+    "src": "/audio/call/d0f3fa84.m4a"
+  },
+  "d8833deb": {
+    "role": "ahmed",
+    "locale": "en",
+    "text": "Change one",
+    "src": "/audio/call/d8833deb.m4a"
+  },
+  "da5decec": {
+    "role": "ahmed",
+    "locale": "en",
+    "text": "Any time",
+    "src": "/audio/call/da5decec.m4a"
+  },
+  "dd51b1a9": {
+    "role": "ahmed",
+    "locale": "en",
+    "text": "Answer",
+    "src": "/audio/call/dd51b1a9.m4a"
+  },
+  "e18a03e3": {
+    "role": "ahmed",
+    "locale": "en",
+    "text": "Say it again",
+    "src": "/audio/call/e18a03e3.m4a"
+  },
+  "e52462a2": {
+    "role": "ahmed",
+    "locale": "en",
+    "text": "Task, information or time",
+    "src": "/audio/call/e52462a2.m4a"
+  },
+  "e850abef": {
+    "role": "ahmed",
+    "locale": "en",
+    "text": "Miss this call",
+    "src": "/audio/call/e850abef.m4a"
+  },
+  "ef18a217": {
+    "role": "ahmed",
+    "locale": "en",
+    "text": "Fine",
+    "src": "/audio/call/ef18a217.m4a"
+  },
+  "1489a559": {
+    "role": "naqah",
+    "locale": "en",
+    "text": "I'll tell the worker: 1. You marked this as a task, any time: Fine 2. You marked this as information only: Fine 3. You marked this as a task, any time: Fine Shall I save these, or would you like to change something?",
+    "src": "/audio/call/1489a559.m4a"
+  },
+  "417d55ab": {
+    "role": "naqah",
+    "locale": "en",
+    "text": "What should change: ?",
+    "src": "/audio/call/417d55ab.m4a"
+  },
+  "564743ed": {
+    "role": "naqah",
+    "locale": "en",
+    "text": "That's the update. Thank you.",
+    "src": "/audio/call/564743ed.m4a"
+  },
+  "5bfbdf8b": {
+    "role": "naqah",
+    "locale": "en",
+    "text": "I'll tell the worker: 1. You marked this as a task, any time: Fine 2. You marked this as a task, any time: Fine 3. You marked this as information only: Fine 4. You marked this as a task, any time: Fine Shall I save these, or would you like to change something?",
+    "src": "/audio/call/5bfbdf8b.m4a"
+  },
+  "719bdc71": {
+    "role": "naqah",
+    "locale": "en",
+    "text": "I'll tell the worker: 1. You marked this as a task, any time: Fine 2. You marked this as a task, any time: Fine 3. You marked this as a task, any time: Fine 4. You marked this as information only: Fine Shall I save these, or would you like to change something?",
+    "src": "/audio/call/719bdc71.m4a"
+  },
+  "7d365606": {
+    "role": "naqah",
+    "locale": "en",
+    "text": "I'll tell the worker: 1. You marked this as information only: Fine 2. You marked this as a task, any time: Fine 3. You marked this as information only: Fine Shall I save these, or would you like to change something?",
+    "src": "/audio/call/7d365606.m4a"
+  },
+  "9cd5a18c": {
+    "role": "naqah",
+    "locale": "en",
+    "text": "I'll tell the worker: 1. You marked this as a task, any time: Fine 2. You marked this as a task, any time: Fine 3. You marked this as a task, any time: Fine 4. You marked this as a task, any time: Fine Shall I save these, or would you like to change something?",
+    "src": "/audio/call/9cd5a18c.m4a"
+  },
+  "a51c602f": {
+    "role": "naqah",
+    "locale": "en",
+    "text": "I'll tell the worker: 1. You marked this as information only: Fine 2. You marked this as a task, any time: Fine 3. You marked this as a task, any time: Fine Shall I save these, or would you like to change something?",
+    "src": "/audio/call/a51c602f.m4a"
+  },
+  "ac511002": {
+    "role": "naqah",
+    "locale": "en",
+    "text": "I'll tell the worker: 1. You marked this as a task, any time: Fine 2. You marked this as a task, any time: Fine 3. You marked this as information only: Fine 4. You marked this as information only: Fine Shall I save these, or would you like to change something?",
+    "src": "/audio/call/ac511002.m4a"
+  },
+  "c43904bf": {
+    "role": "naqah",
+    "locale": "en",
+    "text": "Saved. 2 task tickets, one call for the worker. The call has not started.",
+    "src": "/audio/call/c43904bf.m4a"
+  },
+  "cef34ef3": {
+    "role": "naqah",
+    "locale": "en",
+    "text": "I'll tell the worker: 1. You marked this as a task, any time: Fine 2. You marked this as a task, any time: Fine 3. You marked this as information only: Fine Shall I save these, or would you like to change something?",
+    "src": "/audio/call/cef34ef3.m4a"
+  },
+  "d915b934": {
+    "role": "naqah",
+    "locale": "en",
+    "text": "I'll tell the worker: 1. You marked this as a task, any time: Fine 2. You marked this as information only: Fine 3. You marked this as information only: Fine Shall I save these, or would you like to change something?",
+    "src": "/audio/call/d915b934.m4a"
+  },
+  "e6ac4792": {
+    "role": "naqah",
+    "locale": "en",
+    "text": "There are no open task tickets.",
+    "src": "/audio/call/e6ac4792.m4a"
+  },
+  "ea054a5c": {
+    "role": "naqah",
+    "locale": "en",
+    "text": "I'll tell the worker: Shall I save these, or would you like to change something?",
+    "src": "/audio/call/ea054a5c.m4a"
+  },
+  "f7a3b8da": {
+    "role": "naqah",
+    "locale": "en",
+    "text": "Saved. 3 task tickets, one call for the worker. The call has not started.",
+    "src": "/audio/call/f7a3b8da.m4a"
+  },
+  "fddf715a": {
+    "role": "naqah",
+    "locale": "en",
+    "text": "I'll tell the worker: 1. You marked this as a task, any time: Fine 2. You marked this as a task, any time: Fine 3. You marked this as a task, any time: Fine Shall I save these, or would you like to change something?",
+    "src": "/audio/call/fddf715a.m4a"
+  },
+  "2aa935c8": {
+    "role": "naqah",
+    "locale": "ar",
+    "text": "هلا أحمد، معك مساعد ناقة الآلي لتقرير العزبة.",
+    "src": "/audio/call/2aa935c8.m4a"
+  },
+  "d7f34fa5": {
+    "role": "naqah",
+    "locale": "ar",
+    "text": "كيف الحلال اليوم؟",
+    "src": "/audio/call/d7f34fa5.m4a"
+  },
+  "69415a37": {
+    "role": "ahmed",
+    "locale": "ar",
+    "text": "كلها بخير",
+    "src": "/audio/call/69415a37.m4a"
+  },
+  "03263969": {
+    "role": "ahmed",
+    "locale": "ar",
+    "text": "فيه وحدة تحتاج متابعة",
+    "src": "/audio/call/03263969.m4a"
+  },
+  "22b10e90": {
+    "role": "ahmed",
+    "locale": "ar",
+    "text": "ما أدري",
+    "src": "/audio/call/22b10e90.m4a"
+  },
+  "b905413e": {
+    "role": "naqah",
+    "locale": "ar",
+    "text": "هذا ملخص التحديث: الحلال كله بخير، عدد الحلال: ما أدري، العلف: كافٍ، الماء: كافٍ، الشبك والسياج: سليم، المستلزمات البيطرية: كافٍ، هل حلبت النوق اليوم؟ وكم تقريباً، قلت: كل شيء تمام، هل زار العزبة أحد غريب، قلت: كل شيء تمام، المهمة: انقل وضحة للحظيرة المظللة وراقب أكلها: إيه، خلصت. أحفظه، ولا تبي تعدل شي؟",
+    "src": "/audio/call/b905413e.m4a"
+  },
+  "ea537157": {
+    "role": "naqah",
+    "locale": "en",
+    "text": "Hello Ahmed, this is NAQAH’s automated assistant for the ranch report.",
+    "src": "/audio/call/ea537157.m4a"
+  },
+  "4da47dc1": {
+    "role": "naqah",
+    "locale": "en",
+    "text": "How are the camels today?",
+    "src": "/audio/call/4da47dc1.m4a"
+  },
+  "d749eb50": {
+    "role": "ahmed",
+    "locale": "en",
+    "text": "All are well",
+    "src": "/audio/call/d749eb50.m4a"
+  },
+  "1c8ca66e": {
+    "role": "ahmed",
+    "locale": "en",
+    "text": "One needs attention",
+    "src": "/audio/call/1c8ca66e.m4a"
+  },
+  "d4cac4a3": {
+    "role": "ahmed",
+    "locale": "en",
+    "text": "I don’t know",
+    "src": "/audio/call/d4cac4a3.m4a"
+  },
+  "c9730d25": {
+    "role": "naqah",
+    "locale": "en",
+    "text": "Here’s the summary: All camels appear well; Camel count: I don’t know; Feed: Plenty; Water: Plenty; Fences: Intact; Vet supplies: Plenty; Were the camels milked today? Roughly how much: All good; Did any visitors come to the ranch: All good; Task: Move Wadha to the shaded pen and watch her eating: Yes, completed. Shall I save it, or would you like to correct something?",
+    "src": "/audio/call/c9730d25.m4a"
+  },
+  "09ff564e": {
+    "role": "naqah",
+    "locale": "ar",
+    "text": "وش فيها فاتنة؟",
+    "src": "/audio/call/09ff564e.m4a"
+  },
+  "061a6035": {
+    "role": "ahmed",
+    "locale": "en",
+    "text": "Sick",
+    "src": "/audio/call/061a6035.m4a"
+  },
+  "05d117d5": {
+    "role": "ahmed",
+    "locale": "ar",
+    "text": "المستلزمات البيطرية",
+    "src": "/audio/call/05d117d5.m4a"
+  },
+  "08de8db9": {
+    "role": "ahmed",
+    "locale": "en",
+    "text": "Vet supplies",
+    "src": "/audio/call/08de8db9.m4a"
+  },
+  "06a71dab": {
+    "role": "ahmed",
+    "locale": "ar",
+    "text": "يحتاج إصلاح",
+    "src": "/audio/call/06a71dab.m4a"
+  },
+  "08e88927": {
+    "role": "ahmed",
+    "locale": "en",
+    "text": "Yes, it’s done",
+    "src": "/audio/call/08e88927.m4a"
+  },
+  "06b626aa": {
+    "role": "ahmed",
+    "locale": "ar",
+    "text": "باقي",
+    "src": "/audio/call/06b626aa.m4a"
+  },
+  "13857ab4": {
+    "role": "naqah",
+    "locale": "en",
+    "text": "The update was not saved. Thank you, Ahmed.",
+    "src": "/audio/call/13857ab4.m4a"
+  },
+  "0b8dd6ab": {
+    "role": "ahmed",
+    "locale": "en",
+    "text": "Feed",
+    "src": "/audio/call/0b8dd6ab.m4a"
+  },
+  "14fdab86": {
+    "role": "naqah",
+    "locale": "ar",
+    "text": "وش فيها شعلة؟",
+    "src": "/audio/call/14fdab86.m4a"
+  },
+  "083622c7": {
+    "role": "ahmed",
+    "locale": "ar",
+    "text": "إيه، خلصت",
+    "src": "/audio/call/083622c7.m4a"
+  },
+  "0e491631": {
+    "role": "ahmed",
+    "locale": "ar",
+    "text": "كل شيء تمام",
+    "src": "/audio/call/0e491631.m4a"
+  },
+  "2ddf3b00": {
+    "role": "ahmed",
+    "locale": "en",
+    "text": "Healthy",
+    "src": "/audio/call/2ddf3b00.m4a"
+  },
+  "3b9beb7a": {
+    "role": "ahmed",
+    "locale": "en",
+    "text": "Wadha",
+    "src": "/audio/call/3b9beb7a.m4a"
+  },
+  "218422d8": {
+    "role": "naqah",
+    "locale": "en",
+    "text": "What’s wrong with Fatinah?",
+    "src": "/audio/call/218422d8.m4a"
+  },
+  "1e6d10ef": {
+    "role": "naqah",
+    "locale": "ar",
+    "text": "كم عدد الحلال؟",
+    "src": "/audio/call/1e6d10ef.m4a"
+  },
+  "2e79204a": {
+    "role": "ahmed",
+    "locale": "ar",
+    "text": "فاتنة",
+    "src": "/audio/call/2e79204a.m4a"
+  },
+  "3d48f1a6": {
+    "role": "ahmed",
+    "locale": "en",
+    "text": "Hamra",
+    "src": "/audio/call/3d48f1a6.m4a"
+  },
+  "3fe73d8f": {
+    "role": "ahmed",
+    "locale": "en",
+    "text": "Haddaj",
+    "src": "/audio/call/3fe73d8f.m4a"
   }
 }

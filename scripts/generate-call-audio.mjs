@@ -20,6 +20,20 @@ const DELIVERY = {
     en: "Speak as a calm, natural worker replying on a phone call, relaxed and conversational.",
   },
 };
+const REPORT_CALL_KEY_LINES = [
+  { role: "naqah", locale: "ar", text: "هلا أحمد، معك مساعد ناقة الآلي لتقرير العزبة." },
+  { role: "naqah", locale: "ar", text: "كيف الحلال اليوم؟" },
+  { role: "ahmed", locale: "ar", text: "كلها بخير" },
+  { role: "ahmed", locale: "ar", text: "فيه وحدة تحتاج متابعة" },
+  { role: "ahmed", locale: "ar", text: "ما أدري" },
+  { role: "naqah", locale: "ar", text: "هذا ملخص التحديث: الحلال كله بخير، عدد الحلال: ما أدري، العلف: كافٍ، الماء: كافٍ، الشبك والسياج: سليم، المستلزمات البيطرية: كافٍ، هل حلبت النوق اليوم؟ وكم تقريباً، قلت: كل شيء تمام، هل زار العزبة أحد غريب، قلت: كل شيء تمام، المهمة: انقل وضحة للحظيرة المظللة وراقب أكلها: إيه، خلصت. أحفظه، ولا تبي تعدل شي؟" },
+  { role: "naqah", locale: "en", text: "Hello Ahmed, this is NAQAH’s automated assistant for the ranch report." },
+  { role: "naqah", locale: "en", text: "How are the camels today?" },
+  { role: "ahmed", locale: "en", text: "All are well" },
+  { role: "ahmed", locale: "en", text: "One needs attention" },
+  { role: "ahmed", locale: "en", text: "I don’t know" },
+  { role: "naqah", locale: "en", text: "Here’s the summary: All camels appear well; Camel count: I don’t know; Feed: Plenty; Water: Plenty; Fences: Intact; Vet supplies: Plenty; Were the camels milked today? Roughly how much: All good; Did any visitors come to the ranch: All good; Task: Move Wadha to the shaded pen and watch her eating: Yes, completed. Shall I save it, or would you like to correct something?" },
+];
 
 function parseArgs() {
   const args = process.argv.slice(2);
@@ -88,45 +102,75 @@ function sampleAnswer(session, locale) {
 }
 
 async function addEngineCopy(lines, hashApi, locale) {
-  const [{ start, answer }, { createDemoWorkspace }] = await Promise.all([
+  const [{ start, answer }, { createDemoWorkspace }, { nowFor }, { nextScheduledCall }] = await Promise.all([
     VITE.ssrLoadModule("/src/domain/conversation/engine.ts"),
     VITE.ssrLoadModule("/src/domain/seed.ts"),
+    VITE.ssrLoadModule("/src/domain/clock.ts"),
+    VITE.ssrLoadModule("/src/domain/schedule.ts"),
   ]);
-  const now = new Date("2026-12-07T10:00:00+03:00");
   const scenarios = ["report_call", "worker_inbound", "worker_callback", "worker_outbound", "owner_inquiry", "emergency", "owner_notification"];
-  for (const scenario of scenarios) {
-    const initialWorkspace = createDemoWorkspace(locale, "ultimate", now);
-    const initial = start(initialWorkspace, now, scenario, scenario === "owner_notification" ? { reportId: initialWorkspace.reports.at(-1)?.id } : {});
-    const queue = [{ workspace: initialWorkspace, session: initial.session, depth: 0 }];
-    const seen = new Set();
-    let visited = 0;
-    while (queue.length && visited < 120) {
-      const node = queue.shift();
-      visited += 1;
-      const { workspace, session, depth } = node;
-      for (const turn of session.turns) {
-        if (turn.speaker === "agent" || turn.speaker === "system") recordLine(lines, hashApi, "naqah", locale, turn.text[locale]);
-        else if (turn.speaker === "worker") recordLine(lines, hashApi, "ahmed", locale, turn.text[locale]);
-      }
-      if (session.done || depth >= 24) continue;
+  // Match the workspace a visitor sees after opening the sample ranch and jumping to its next call.
+  // Basic seeds itself two minutes before its next weekly slot; Ultimate is advanced by the Lab's
+  // "jump to call time" action from the visitor's current demo clock.
+  const realNow = new Date("2026-12-07T10:00:00+03:00");
+  for (const plan of ["basic", "ultimate"]) {
+    const seeded = createDemoWorkspace(locale, plan, realNow);
+    const scheduledAt = nextScheduledCall(nowFor(seeded, realNow.getTime()), plan, seeded.settings.callSchedule);
+    if (!scheduledAt) throw new Error(`Sample ${plan} workspace has no scheduled report call`);
 
-      // Every fixed choice is explored; free-text fields use one representative answer per breadth-first state.
-      const inputs = session.inputMode === "choices" && session.replies.length
-        ? session.replies.map((reply) => ({ value: reply.value, reply }))
-        : [{ ...sampleAnswer(session, locale), reply: null }];
-      for (const item of inputs) {
-        if (item.reply && ["report_call", "worker_inbound", "worker_callback", "worker_outbound"].includes(session.scenario)) {
-          recordLine(lines, hashApi, "ahmed", locale, item.reply.label[locale]);
+    for (const scenario of scenarios) {
+      // The Lab starts every selected scenario at the current demo time; the report slot is due.
+      const startAt = scheduledAt;
+      const initialWorkspace = structuredClone(seeded);
+      const initial = start(initialWorkspace, startAt, scenario, scenario === "owner_notification" ? { reportId: initialWorkspace.reports.at(-1)?.id } : {});
+      // LabSimulator commits start() before showing the first transcript turn (notably the opened
+      // report-call run); subsequent answers must receive that same workspace.
+      const startedWorkspace = initial.commit ? initial.commit(initialWorkspace) : initialWorkspace;
+      const queue = [{ workspace: startedWorkspace, session: initial.session, now: startAt, depth: 0 }];
+      const seen = new Set();
+      let visited = 0;
+      while (queue.length && visited < 400) {
+        const node = queue.shift();
+        visited += 1;
+        const { workspace, session, now, depth } = node;
+        for (const turn of session.turns) {
+          if (turn.speaker === "agent") recordLine(lines, hashApi, "naqah", locale, turn.text[locale]);
+          else if (turn.speaker === "worker" || turn.speaker === "owner") recordLine(lines, hashApi, "ahmed", locale, turn.text[locale]);
         }
-        const answerInput = item.reply ? { value: item.reply.value } : { value: item.value, text: item.text };
-        const result = answer(session, workspace, now, answerInput);
-        const nextWorkspace = result.commit ? result.commit(workspace) : workspace;
-        const nextSession = result.session;
-        const recentText = nextSession.turns.slice(-2).map((turn) => turn.text[locale]).join(" ");
-        const key = `${nextSession.step}|${nextSession.turns.length}|${nextSession.data.reportIndex ?? ""}|${nextSession.data.pendingIndex ?? ""}|${nextSession.data.inquiryTopics?.join(",") ?? ""}|${nextSession.done}|${recentText}`;
-        if (!seen.has(key)) {
-          seen.add(key);
-          queue.push({ workspace: nextWorkspace, session: nextSession, depth: depth + 1 });
+
+        if (session.done || depth >= 32) continue;
+
+        // Every fixed choice is explored; free-text fields use one representative answer per breadth-first state.
+        // LabPhoneStage keeps fixed replies visible beside a text/number/time field, so explore
+        // every reply and one representative typed answer whenever both are available.
+        const inputs = [
+          ...session.replies.map((reply) => ({ value: reply.value, reply })),
+          ...(["text", "number", "time"].includes(session.inputMode) ? [{ ...sampleAnswer(session, locale), reply: null }] : []),
+          ...(!session.replies.length && !["text", "number", "time"].includes(session.inputMode)
+            ? [{ ...sampleAnswer(session, locale), reply: null }]
+            : []),
+        ];
+        for (const item of inputs) {
+          const answerInput = item.reply ? { value: item.reply.value } : { value: item.value, text: item.text };
+          const result = answer(session, workspace, now, answerInput);
+          const nextWorkspace = result.commit ? result.commit(workspace) : workspace;
+          const nextSession = result.session;
+          // In the Lab, Skip 20 minutes advances its demo clock before the next answer.
+          const clockDelta = nextWorkspace.clockOffsetMs - workspace.clockOffsetMs;
+          const nextNow = new Date(now.getTime() + clockDelta);
+          // Traverse each distinct prompt state once. Including the last worker answer here makes
+          // the breadth-first search enumerate every combination and produces hundreds of nearly
+          // identical read-backs. A read-back is intentionally represented by one complete sample
+          // report; fixed choices at every distinct prompt are still explored below.
+          const prompt = nextSession.step === "report_summary"
+            ? "sample-readback"
+            : [...nextSession.turns].reverse().find((turn) => turn.speaker === "agent")?.text[locale] ?? "";
+          const replies = nextSession.replies.map((reply) => reply.value).join(",");
+          const key = `${nextSession.scenario}|${nextSession.step}|${nextSession.data.reportIndex ?? ""}|${nextSession.data.currentQuestionId ?? ""}|${nextSession.data.tempCamelId ?? ""}|${nextSession.data.pendingIndex ?? ""}|${nextSession.data.callbackTaskIndex ?? ""}|${nextSession.data.inquiryTopics?.join(",") ?? ""}|${nextSession.done}|${replies}|${prompt}`;
+          if (!seen.has(key)) {
+            seen.add(key);
+            queue.push({ workspace: nextWorkspace, session: nextSession, now: nextNow, depth: depth + 1 });
+          }
         }
       }
     }
@@ -232,7 +276,26 @@ try {
   const lines = new Map();
   addLandingCopy(lines, landingModule.landing, hashApi);
   for (const locale of ["ar", "en"]) await addEngineCopy(lines, hashApi, locale);
-  const all = [...lines.values()].sort((a, b) => a.locale.localeCompare(b.locale) || a.role.localeCompare(b.role) || a.hash.localeCompare(b.hash));
+  // Keep the core report path easy to generate under the demo's small audio asset budget.
+  for (const line of REPORT_CALL_KEY_LINES) recordLine(lines, hashApi, line.role, line.locale, line.text);
+  const priority = new Map(REPORT_CALL_KEY_LINES.map((line, index) => [hashApi.callAudioHash(line.role, line.locale, line.text), index]));
+  const prioritized = [...lines.values()].filter((line) => priority.has(line.hash)).sort((a, b) => priority.get(a.hash) - priority.get(b.hash));
+  const buckets = new Map(["ar/naqah", "ar/ahmed", "en/naqah", "en/ahmed"].map((key) => [key, []]));
+  for (const line of lines.values()) {
+    if (priority.has(line.hash)) continue;
+    buckets.get(`${line.locale}/${line.role}`).push(line);
+  }
+  for (const bucket of buckets.values()) bucket.sort((a, b) => a.hash.localeCompare(b.hash));
+  const remainder = [];
+  for (let index = 0; ; index += 1) {
+    let added = false;
+    for (const bucket of buckets.values()) {
+      const line = bucket[index];
+      if (line) { remainder.push(line); added = true; }
+    }
+    if (!added) break;
+  }
+  const all = [...prioritized, ...remainder];
   const selected = all.slice(0, options.limit);
   printSummary(selected);
   if (options.limit !== Infinity) console.log(`--limit ${options.limit} selected ${selected.length} of ${all.length} unique candidates.`);
