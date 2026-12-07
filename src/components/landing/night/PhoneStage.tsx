@@ -3,48 +3,64 @@
 import { Check, Drop, Eye, PhoneCall, PhoneDisconnect, PhoneIncoming, Plant, Sun, Waveform, type Icon } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
 import { CamelMarkRef } from "@/components/brand/CamelMark";
+import { PhoneFrame, statusClock } from "@/components/visuals/PhoneFrame";
 import type { CallCopy } from "./CallDimension";
 
 /*
- * Four steps beside one flat phone. The active step picks the phone's screen:
+ * Four steps beside one phone (PhoneFrame). The active step picks the phone's screen:
  *   0 the incoming call · 1 the transcript · 2 the read-back and Ahmed's yes · 3 the owner's call.
  * A step becomes active on click/focus, and on desktop also when it crosses the middle of the viewport.
  * Only the active screen is rendered; it fades in once (instant under reduced motion).
  */
 const FACT_ICONS: Icon[] = [Drop, Plant, Eye, Sun];
 const FACT_TONES = ["text-[var(--ok)]", "text-[var(--warn)]", "text-[var(--warn)]", "text-[var(--text)]"];
+// The in-call timer for the transcript and the read-back: minutes since the 5:40 call began (sample).
+const CALL_TIMERS = ["", "01:12", "04:26", ""];
 
-function CallHeader({ caller }: { caller: string }) {
+/* The call's own colours, as on any phone: green answers, red ends. */
+const ANSWER = "bg-[#34c759] text-white";
+const DECLINE = "bg-[#ff3b30] text-white";
+
+function CallHeader({ caller, timer }: { caller: string; timer: string }) {
   return (
-    <div className="flex items-center gap-2 border-b border-[var(--line)] pb-2 text-[0.6875rem] text-[var(--text-muted)]">
-      <Waveform size={14} className="shrink-0 text-[var(--ember)]" aria-hidden />
-      <span className="truncate">{caller}</span>
+    <div className="flex flex-col items-center border-b border-[var(--line)] pb-2 text-center">
+      <span className="flex max-w-full items-center gap-1.5 text-[0.75rem] font-semibold text-[var(--text)]">
+        <Waveform size={13} className="shrink-0 text-[var(--ember)]" aria-hidden />
+        <span className="truncate">{caller}</span>
+      </span>
+      <span className="ltr-nums text-[0.6875rem] text-[var(--text-faint)]">{timer}</span>
     </div>
+  );
+}
+
+function Avatar({ size }: { size: string }) {
+  return (
+    <span className={`grid place-items-center rounded-full bg-[rgba(216,173,108,0.16)] text-[var(--gold-bright)] ring-1 ring-[var(--line-strong)] ${size}`}>
+      <CamelMarkRef className="h-[42%] w-auto" />
+    </span>
   );
 }
 
 function Screen({ step, copy }: { step: number; copy: CallCopy }) {
   if (step === 0) {
     return (
-      <div className="absolute inset-0 flex flex-col items-center justify-between px-4 pb-6 pt-12 text-center">
+      <div className="absolute inset-0 flex flex-col items-center px-4 pb-[9cqw] pt-[16cqw] text-center">
         <p className="text-[0.6875rem] text-[var(--text-faint)]">{copy.incoming.hint}</p>
-        <div className="flex flex-col items-center gap-3">
-          <span className="grid size-16 place-items-center rounded-full bg-[rgba(216,173,108,0.14)] text-[var(--gold-bright)] ring-1 ring-[var(--line-strong)]">
-            <CamelMarkRef className="h-7 w-auto" />
-          </span>
-          <p className="text-sm font-semibold text-[var(--text)]">{copy.incoming.caller}</p>
-          <p className="text-[0.75rem] text-[var(--text-muted)]">{copy.incoming.status}</p>
-        </div>
+        <p className="mt-1 text-balance text-[1.05rem] font-semibold leading-snug text-[var(--text)]">{copy.incoming.caller}</p>
+        <p className="mt-0.5 text-[0.75rem] text-[var(--text-muted)]">{copy.incoming.status}</p>
+        <span className="my-auto">
+          <Avatar size="size-[30cqw]" />
+        </span>
         <div className="flex w-full items-start justify-around">
-          <span className="flex flex-col items-center gap-1.5 text-[0.6875rem] text-[var(--text-faint)]">
-            <span className="grid size-11 place-items-center rounded-full bg-[rgba(155,53,36,0.45)] text-[var(--text)]">
-              <PhoneDisconnect size={20} weight="fill" />
+          <span className="flex flex-col items-center gap-1.5 text-[0.6875rem] text-[var(--text-muted)]">
+            <span className={`grid size-[19cqw] place-items-center rounded-full ${DECLINE}`}>
+              <PhoneDisconnect size={22} weight="fill" />
             </span>
             {copy.incoming.decline}
           </span>
-          <span className="flex flex-col items-center gap-1.5 text-[0.6875rem] text-[var(--text-faint)]">
-            <span className="grid size-11 place-items-center rounded-full bg-[var(--ok)] text-[var(--night-1)]">
-              <PhoneIncoming size={20} weight="fill" />
+          <span className="flex flex-col items-center gap-1.5 text-[0.6875rem] text-[var(--text-muted)]">
+            <span className={`grid size-[19cqw] place-items-center rounded-full ${ANSWER}`}>
+              <PhoneIncoming size={22} weight="fill" />
             </span>
             {copy.incoming.answer}
           </span>
@@ -55,8 +71,8 @@ function Screen({ step, copy }: { step: number; copy: CallCopy }) {
 
   if (step === 1) {
     return (
-      <div className="absolute inset-0 flex flex-col px-3 pb-4 pt-10">
-        <CallHeader caller={copy.incoming.caller} />
+      <div className="absolute inset-0 flex flex-col px-3 pb-[7cqw] pt-[14cqw]">
+        <CallHeader caller={copy.incoming.caller} timer={CALL_TIMERS[1]} />
         <div className="mt-2 flex min-h-0 flex-1 flex-col gap-1.5 overflow-hidden">
           {copy.transcript.map((turn, index) => (
             <p key={index} className={`ph-bubble ${turn.who === "ahmed" ? "ph-bubble-ahmed" : "ph-bubble-naqah"}`}>
@@ -70,17 +86,17 @@ function Screen({ step, copy }: { step: number; copy: CallCopy }) {
 
   if (step === 2) {
     return (
-      <div className="absolute inset-0 flex flex-col px-3 pb-4 pt-10">
-        <CallHeader caller={copy.incoming.caller} />
-        <p className="mt-3 text-[0.6875rem] text-[var(--text-faint)]">{copy.readback.title}</p>
-        <ul className="mt-2 flex flex-col gap-1.5">
+      <div className="absolute inset-0 flex flex-col px-3 pb-[7cqw] pt-[14cqw]">
+        <CallHeader caller={copy.incoming.caller} timer={CALL_TIMERS[2]} />
+        <p className="mt-2 text-[0.6875rem] text-[var(--text-faint)]">{copy.readback.title}</p>
+        <ul className="mt-1.5 flex flex-col gap-1">
           {copy.facts.map((fact, index) => {
             const FactIcon = FACT_ICONS[index] ?? Check;
             return (
-              <li key={fact.topic} className="flex items-center gap-2 rounded-lg border border-[var(--line)] px-2.5 py-1.5">
+              <li key={fact.topic} className="flex items-center gap-2 rounded-lg bg-[rgba(253,250,243,0.06)] px-2.5 py-1">
                 <FactIcon size={14} className="shrink-0 text-[var(--gold)]" />
                 <span className="min-w-0 flex-1">
-                  <span className="block text-[0.6875rem] text-[var(--text-faint)]">{fact.topic}</span>
+                  <span className="block text-[0.6875rem] leading-4 text-[var(--text-faint)]">{fact.topic}</span>
                   <span className={`block text-[0.75rem] font-semibold leading-4 ${FACT_TONES[index] ?? "text-[var(--text)]"}`}>{fact.value}</span>
                 </span>
                 <span className="shrink-0 text-end text-[0.6875rem] leading-3 text-[var(--text-faint)]">{fact.certainty}</span>
@@ -88,7 +104,7 @@ function Screen({ step, copy }: { step: number; copy: CallCopy }) {
             );
           })}
         </ul>
-        <div className="mt-3 flex flex-col gap-1.5">
+        <div className="mt-2 flex flex-col gap-1.5">
           <p className="ph-bubble ph-bubble-naqah">{copy.readback.ask}</p>
           <p className="ph-bubble ph-bubble-ahmed">{copy.readback.yes}</p>
         </div>
@@ -96,37 +112,35 @@ function Screen({ step, copy }: { step: number; copy: CallCopy }) {
           <Check size={12} weight="bold" className="shrink-0" />
           <span className="ltr-nums">{copy.readback.saved}</span>
         </p>
-        <p className="mt-1 text-center text-[0.6875rem] text-[var(--text-faint)]">{copy.readback.note}</p>
+        <p className="mt-0.5 text-center text-[0.6875rem] text-[var(--text-faint)]">{copy.readback.note}</p>
       </div>
     );
   }
 
   return (
-    <div className="absolute inset-0 flex flex-col items-center px-4 pb-6 pt-12 text-center">
+    <div className="absolute inset-0 flex flex-col items-center px-4 pb-[9cqw] pt-[16cqw] text-center">
       <p className="text-[0.6875rem] text-[var(--text-faint)]">{copy.owner.hint}</p>
-      <p className="ltr-nums mt-1 text-sm font-semibold text-[var(--gold-bright)]">{copy.owner.time}</p>
-      <span className="mt-6 grid size-16 place-items-center rounded-full bg-[rgba(216,173,108,0.14)] text-[var(--gold-bright)] ring-1 ring-[var(--line-strong)]">
-        <CamelMarkRef className="h-7 w-auto" />
+      <p className="ltr-nums mt-1 text-[1.05rem] font-semibold text-[var(--gold-bright)]">{copy.owner.time}</p>
+      <span className="mt-5">
+        <Avatar size="size-[22cqw]" />
       </span>
-      <p className="mt-6 text-pretty text-[0.82rem] leading-6 text-[var(--text)]">{copy.owner.summary}</p>
+      <p className="mt-5 text-pretty text-[0.82rem] leading-6 text-[var(--text)]">{copy.owner.summary}</p>
       <p className="mt-3 text-pretty text-[0.6875rem] leading-5 text-[var(--text-faint)]">{copy.owner.none}</p>
-      <span className="mt-auto grid size-11 place-items-center rounded-full bg-[var(--ok)] text-[var(--night-1)]">
-        <PhoneCall size={20} weight="fill" />
+      <span className={`mt-auto grid size-[19cqw] place-items-center rounded-full ${ANSWER}`}>
+        <PhoneCall size={22} weight="fill" />
       </span>
     </div>
   );
 }
 
 function Phone({ active, copy }: { active: number; copy: CallCopy }) {
+  const time = statusClock((copy.beats[active] ?? copy.beats[0]).time);
   return (
-    <div className="ph-phone">
-      <div className="ph-screen">
-        <div key={active} className="ph-swap absolute inset-0">
-          <Screen step={active} copy={copy} />
-        </div>
+    <PhoneFrame time={time} className="ph-phone" screenClassName="ph-screen">
+      <div key={active} className="ph-swap absolute inset-0">
+        <Screen step={active} copy={copy} />
       </div>
-      <span className="ph-island" />
-    </div>
+    </PhoneFrame>
   );
 }
 

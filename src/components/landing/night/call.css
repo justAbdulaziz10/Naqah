@@ -1,30 +1,9 @@
-/* The call story: one flat phone beside four steps. Static frame, one soft shadow, a one-shot fade per screen. */
-.ph-phone {
-  position: relative;
-  width: min(64vw, 16rem);
-  aspect-ratio: 9 / 19.4;
-  border-radius: 2.4rem;
-  border: 1px solid var(--line-strong);
-  background: #0d0a08;
-  box-shadow: 0 32px 64px -32px rgba(0, 0, 0, 0.7);
-}
+/* The call story: one phone (PhoneFrame) beside four steps. A one-shot fade per screen. */
+.ph-phone { width: min(64vw, 16rem); }
 @media (min-width: 1024px) { .ph-phone { width: clamp(15rem, 20vw, 18rem); } }
 
 .ph-screen {
-  position: absolute;
-  inset: 7px;
-  border-radius: 2rem;
-  overflow: hidden;
   background: linear-gradient(180deg, #241812 0%, #120d0a 45%, #0a0706 100%);
-}
-.ph-island {
-  position: absolute;
-  top: 12px;
-  inset-inline-start: 35%;
-  width: 30%;
-  height: 3.4%;
-  border-radius: 999px;
-  background: #050403;
 }
 
 /* The new screen fades in once when the step changes. */

@@ -1,11 +1,9 @@
 "use client";
 
-import { Phone, SpeakerHigh } from "@phosphor-icons/react";
+import { PhoneDisconnect, SpeakerHigh } from "@phosphor-icons/react";
 import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
 import { Field, Input } from "@/components/ui/Field";
-import { Switch } from "@/components/ui/Switch";
 import type { Workspace } from "@/domain";
 import { nowFor } from "@/domain/clock";
 import { upcomingReportCall } from "@/domain/schedule";
@@ -13,6 +11,7 @@ import type { AnswerInput, CallSession } from "@/domain/conversation/engine";
 import { useI18n } from "@/i18n/client";
 import { cn } from "@/lib/cn";
 import { CamelMark } from "@/components/brand/CamelMark";
+import { PhoneFrame, statusClock } from "@/components/visuals/PhoneFrame";
 import { scenarioMessageKey, type PickerScenario } from "./labStore";
 
 function subscribeNothing() { return () => {}; }
@@ -72,14 +71,14 @@ function ChatTurn({
   const agent = turn.speaker === "agent" || turn.speaker === "system";
   // Each turn rises into place once (naqah-enter is off under reduced motion).
   return (
-    <div data-lab-turn className={cn("naqah-enter max-w-[88%] space-y-1.5", agent ? "me-auto" : "ms-auto")}>
-      <p className={cn("px-1 text-xs font-semibold", agent ? "text-muted" : "text-end text-muted")}>
+    <div data-lab-turn className={cn("naqah-enter max-w-[88%] space-y-1", agent ? "me-auto" : "ms-auto")}>
+      <p className={cn("px-1 text-xs font-semibold text-faint", !agent && "text-end")}>
         {speakerLabel(turn.speaker, m)}
       </p>
       <div
         className={cn(
-          "rounded-2xl px-4 py-3 text-[0.93rem] leading-relaxed shadow-soft",
-          agent ? "rounded-ss-md bg-ivory text-espresso" : "rounded-se-md bg-brown text-cream",
+          "rounded-2xl px-3.5 py-2.5 text-[0.93rem] leading-relaxed",
+          agent ? "rounded-ss-md bg-[rgba(253,250,243,0.09)] text-espresso" : "rounded-se-md bg-brown text-cream",
         )}
       >
         {lineWithTimes(t(turn.text))}
@@ -188,62 +187,49 @@ export function PhoneStage({
   const interactionReady = conversationActive && !typing;
   const showTextInput = interactionReady && (inputMode === "text" || inputMode === "number" || inputMode === "time");
 
+  const clock = statusClock(fmt.time(nowFor(ws, timerNow)));
+  const status = conversationActive ? m.lab.phone.calling : session?.done ? m.lab.phone.callEnded : m.lab.phone.callReady;
+
+  // The call screen inside a phone: the caller and timer on top, the transcript, then replies and the call keys.
   return (
-    <Card className="min-w-0 overflow-hidden">
-      <div className="naqah-dusk naqah-estate px-5 py-5 text-cream sm:px-6">
-        <div className="flex items-center gap-4">
-          <div className="relative flex size-14 shrink-0 items-center justify-center rounded-full bg-brown-deep">
-            {conversationActive ? <span className="absolute inset-0 animate-pulse-ring rounded-full ring-1 ring-gold/80" aria-hidden /> : null}
-            {caller.naqah ? (
-              <CamelMark className="relative h-7 w-auto" />
-            ) : (
-              <span className="relative text-lg font-semibold">{caller.name.slice(0, 1)}</span>
-            )}
-          </div>
-          <div className="min-w-0 flex-1">
-            <p className="text-xs font-semibold text-cream/65">{m.lab.phone.caller}</p>
-            <p className="naqah-name text-lg font-bold">{caller.name}</p>
-            <p className={cn("naqah-name text-sm text-cream/70", !caller.naqah && "ltr-nums")}>{caller.subtitle}</p>
-          </div>
-          <div className="flex shrink-0 flex-col items-end gap-1">
-            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-cream/75">
-              <span className={cn("size-1.5 rounded-full", conversationActive ? "bg-ok" : session?.done ? "bg-faint" : "bg-gold")} />
-              {conversationActive ? m.lab.phone.calling : session?.done ? m.lab.phone.callEnded : m.lab.phone.callReady}
-            </span>
-          </div>
+    <PhoneFrame time={clock} className="mx-auto w-[min(calc(100%-0.5rem),23rem)]" screenClassName="naqah-dusk naqah-dusk-ui">
+      <div className="flex flex-none flex-col items-center px-5 pb-3 text-center">
+        <div className="relative flex size-12 items-center justify-center rounded-full bg-[rgba(216,173,108,0.16)]">
+          {conversationActive ? <span className="absolute inset-0 animate-pulse-ring rounded-full ring-1 ring-gold/80" aria-hidden /> : null}
+          {caller.naqah ? (
+            <CamelMark className="relative h-6 w-auto" />
+          ) : (
+            <span className="relative text-lg font-semibold">{caller.name.slice(0, 1)}</span>
+          )}
         </div>
-        <div className="mt-4 flex items-center justify-between border-t border-cream/15 pt-3">
-          <div className="inline-flex items-center gap-2 text-xs text-cream/70">
-            <Phone size={16} aria-hidden />
-            <span>{stageLine}</span>
-          </div>
-          {voiceSupported ? (
-            <div className="flex items-center gap-2">
-              <SpeakerHigh size={16} className="text-cream/75" aria-hidden />
-              <span className="text-xs font-semibold text-cream/80">{m.lab.phone.speakLines}</span>
-              <Switch checked={speakLines} onChange={setSpeakLines} label={m.lab.phone.speakLines} />
-            </div>
-          ) : null}
-        </div>
+        <p className="sr-only">{m.lab.phone.caller}</p>
+        <p className="naqah-name mt-2 text-xl font-semibold leading-tight">{caller.name}</p>
+        <p className={cn("naqah-name mt-0.5 text-sm text-muted", !caller.naqah && "ltr-nums")}>{caller.subtitle}</p>
+        <p className="mt-1.5 inline-flex items-center gap-1.5 text-xs text-muted">
+          <span className={cn("size-1.5 shrink-0 rounded-full", conversationActive ? "bg-ok" : session?.done ? "bg-faint" : "bg-gold")} aria-hidden />
+          <span>{status}</span>
+          <span aria-hidden>·</span>
+          <span>{stageLine}</span>
+        </p>
       </div>
 
       <div
         ref={transcriptRef}
         aria-live="polite"
         aria-relevant="additions text"
-        className="flex max-h-[490px] min-h-[270px] flex-col gap-4 overflow-y-auto bg-cream px-4 py-5 sm:px-5"
+        className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto border-t border-stone px-3.5 py-4"
       >
         {session ? (
           session.turns.slice(0, revealedCount).map((item, index) => (
             <ChatTurn key={item.at + "-" + index} turn={item} m={m} t={t} />
           ))
         ) : (
-          <div className="m-auto max-w-xs py-8 text-center">
+          <div className="m-auto max-w-xs py-6 text-center">
             <p className="text-sm leading-relaxed text-muted">{blockedReason ?? m.lab.phone.transcriptHint}</p>
           </div>
         )}
         {typing ? (
-          <div role="status" className="me-auto flex items-center gap-2 rounded-full bg-ivory px-3 py-2 text-xs font-semibold text-muted">
+          <div role="status" className="me-auto flex items-center gap-2 rounded-full bg-[rgba(253,250,243,0.09)] px-3 py-2 text-xs font-semibold text-muted">
             <span className="flex gap-1" aria-hidden>
               <span className="size-1 rounded-full bg-faint" />
               <span className="size-1 rounded-full bg-faint" />
@@ -254,14 +240,14 @@ export function PhoneStage({
         ) : null}
       </div>
 
-      <div className="border-t border-stone/70 bg-ivory/70 px-4 py-4 sm:px-5">
+      <div className="flex max-h-[55%] flex-none flex-col overflow-y-auto border-t border-stone px-3.5 pb-[8cqw] pt-3">
         {session?.replies.length && interactionReady ? (
           <div className="flex flex-wrap gap-2">
             {session.replies.map((item) => (
               <Button
                 key={item.id}
                 variant="secondary"
-                size="md"
+                size="sm"
                 className="min-h-11 max-w-full whitespace-normal text-start"
                 data-lab-reply
                 onClick={() => {
@@ -307,25 +293,54 @@ export function PhoneStage({
             </Button>
           </form>
         ) : null}
-        {inputError ? <p id="lab-response-error" role="alert" className="mt-2 text-sm text-danger">{m.lab.phone.emptyInput}</p> : null}
+        {inputError ? <p id="lab-response-error" role="alert" className="mt-2 text-sm text-[#ff8a7a]">{m.lab.phone.emptyInput}</p> : null}
 
-        <div className={cn("flex flex-wrap items-center gap-2", session?.replies.length || showTextInput ? "mt-4" : "")}>
-          {!session ? (
-            <Button onClick={onStart} size="lg" className="w-full" disabled={Boolean(blockedReason)}>
-              {selected === "report_call" ? m.lab.phone.startReportCall + " · " + m.lab.phone.simulation : m.lab.phone.start}
-            </Button>
-          ) : !session.done && session.scenario !== "emergency" ? (
-            <Button variant="danger" onClick={onEnd} className="w-full sm:w-auto">
-              {m.lab.phone.end}
-            </Button>
-          ) : session.done && !session.next ? (
-            <Button variant="secondary" onClick={onEnd} className="w-full sm:w-auto">
-              {m.lab.phone.cancel}
-            </Button>
-          ) : null}
-        </div>
+        {/* The call keys, as on a phone: speaker on one side, the red end key in the middle. */}
+        {!session ? (
+          <Button onClick={onStart} size="lg" className="mt-1 w-full whitespace-normal" disabled={Boolean(blockedReason)}>
+            {selected === "report_call" ? m.lab.phone.startReportCall + " · " + m.lab.phone.simulation : m.lab.phone.start}
+          </Button>
+        ) : (
+          <div className={cn("grid grid-cols-3 items-start", session.replies.length || showTextInput ? "mt-4" : "mt-1")}>
+            {voiceSupported ? (
+              <button
+                type="button"
+                aria-pressed={speakLines}
+                onClick={() => setSpeakLines((value) => !value)}
+                className="flex flex-col items-center gap-1.5 rounded-xl text-[0.6875rem] font-semibold text-muted focus-visible:outline-2 focus-visible:outline-offset-2"
+              >
+                <span
+                  className={cn(
+                    "grid size-14 place-items-center rounded-full transition-colors",
+                    speakLines ? "bg-[#f6eee0] text-[#2a2019]" : "bg-[rgba(253,250,243,0.14)] text-espresso",
+                  )}
+                >
+                  <SpeakerHigh size={24} weight="fill" aria-hidden />
+                </span>
+                {m.lab.phone.speakLines}
+              </button>
+            ) : (
+              <span />
+            )}
+            {!session.done && session.scenario !== "emergency" ? (
+              <button
+                type="button"
+                onClick={onEnd}
+                className="flex flex-col items-center gap-1.5 rounded-xl text-[0.6875rem] font-semibold text-muted focus-visible:outline-2 focus-visible:outline-offset-2"
+              >
+                <span className="grid size-14 place-items-center rounded-full bg-[#ff3b30] text-white">
+                  <PhoneDisconnect size={26} weight="fill" aria-hidden />
+                </span>
+                {m.lab.phone.end}
+              </button>
+            ) : session.done && !session.next ? (
+              <Button variant="secondary" size="sm" onClick={onEnd} className="self-center">
+                {m.lab.phone.cancel}
+              </Button>
+            ) : null}
+          </div>
+        )}
       </div>
-    </Card>
+    </PhoneFrame>
   );
 }
-
