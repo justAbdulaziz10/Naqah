@@ -239,7 +239,7 @@ export function PhoneStage({
 
       {/* The reply sheet: where the keypad would open, the simulator offers the answer to give. */}
       {(session?.replies.length && interactionReady) || showTextInput || inputError ? (
-        <div className="mx-3 mt-2 max-h-[42%] flex-none overflow-y-auto rounded-[5cqw] bg-[rgba(255,255,255,0.1)] p-3">
+        <div data-lab-replies className="mx-3 mt-2 max-h-[42%] flex-none overflow-y-auto rounded-[5cqw] bg-[rgba(255,255,255,0.1)] p-3">
           {session?.replies.length && interactionReady ? (
             <div className="flex flex-wrap gap-2">
               {session.replies.map((item) => (
