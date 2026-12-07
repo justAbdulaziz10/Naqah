@@ -110,7 +110,6 @@ function addLandingCopy(lines, landing, hashApi) {
     recordLine(lines, hashApi, "ahmed", locale, call.readback.yes);
     recordLine(lines, hashApi, "naqah", locale, call.readback.done);
     recordLine(lines, hashApi, "naqah", locale, call.owner.summary);
-    recordLine(lines, hashApi, "naqah", locale, call.owner.none);
   }
 }
 
@@ -135,6 +134,8 @@ const PREVIOUS_LANDING_LINES = [
   { locale: "ar", role: "naqah", text: "صحيح؟" },
   { locale: "ar", role: "ahmed", text: "نعم، صحيح" },
   { locale: "ar", role: "naqah", text: "وضحة ما تأكل زين، والعلف يكفي ثلاث أيام تقريبًا. الماء بخير." },
+  { locale: "en", role: "naqah", text: "If no verified report came in, NAQAH says so plainly." },
+  { locale: "ar", role: "naqah", text: "ولو ما وصل تقرير مؤكد، ناقة تقول لك ذلك بصراحة." },
 ];
 
 function landingLines(landing, hashApi) {

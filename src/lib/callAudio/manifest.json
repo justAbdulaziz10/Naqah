@@ -5,6 +5,14 @@
     "text": "Which one should I remove?",
     "src": "/audio/call/26045361.m4a"
   },
+  "43326096": {
+    "role": "ahmed",
+    "locale": "ar",
+    "text": "إيه، تفضّل.",
+    "src": "/audio/call/43326096.m4a",
+    "engine": "gpt-realtime-2.1",
+    "voice": "cedar"
+  },
   "74631793": {
     "role": "ahmed",
     "locale": "ar",
@@ -137,14 +145,6 @@
     "text": "هلا عبدالله. وش تحب تعرف عنه؟",
     "src": "/audio/call/79747dc3.m4a"
   },
-  "7bcef53d": {
-    "role": "naqah",
-    "locale": "ar",
-    "text": "ولو ما وصل تقرير مؤكد، ناقة تقول لك ذلك بصراحة.",
-    "src": "/audio/call/7bcef53d.m4a",
-    "engine": "gpt-realtime-2.1",
-    "voice": "marin"
-  },
   "858a4536": {
     "role": "naqah",
     "locale": "ar",
@@ -270,14 +270,6 @@
     "locale": "en",
     "text": "When should this be done: Fine?",
     "src": "/audio/call/0076ed88.m4a"
-  },
-  "04135736": {
-    "role": "naqah",
-    "locale": "en",
-    "text": "If no verified report came in, NAQAH says so plainly.",
-    "src": "/audio/call/04135736.m4a",
-    "engine": "gpt-realtime-2.1",
-    "voice": "marin"
   },
   "16cef611": {
     "role": "naqah",
@@ -1752,6 +1744,110 @@
     "locale": "en",
     "text": "Saved. Thank you, Ahmed.",
     "src": "/audio/call/f2b250de.m4a",
+    "engine": "gpt-realtime-2.1",
+    "voice": "marin"
+  },
+  "61e6e550": {
+    "role": "naqah",
+    "locale": "ar",
+    "text": "مساء الخير يا أحمد، معك ناقة، مكالمة آلية من عزبة الصفراء. معك دقيقة؟",
+    "src": "/audio/call/61e6e550.m4a",
+    "engine": "gpt-realtime-2.1",
+    "voice": "marin"
+  },
+  "9f8e3555": {
+    "role": "naqah",
+    "locale": "ar",
+    "text": "الحلال كلها بخير؟ فيه وحدة تعبانة أو مريضة؟",
+    "src": "/audio/call/9f8e3555.m4a",
+    "engine": "gpt-realtime-2.1",
+    "voice": "marin"
+  },
+  "5867677a": {
+    "role": "ahmed",
+    "locale": "ar",
+    "text": "كلها زينة، بس وضحة تعبانة شوي، ما أكلت من أمس.",
+    "src": "/audio/call/5867677a.m4a",
+    "engine": "gpt-realtime-2.1",
+    "voice": "cedar"
+  },
+  "84c3c633": {
+    "role": "ahmed",
+    "locale": "ar",
+    "text": "يكفي يومين.",
+    "src": "/audio/call/84c3c633.m4a",
+    "engine": "gpt-realtime-2.1",
+    "voice": "cedar"
+  },
+  "e08eed63": {
+    "role": "naqah",
+    "locale": "ar",
+    "text": "أعيد عليك: الحلال بخير إلا وضحة، تعبانة وما أكلت من أمس. والعلف يكفي يومين. أحفظه؟",
+    "src": "/audio/call/e08eed63.m4a",
+    "engine": "gpt-realtime-2.1",
+    "voice": "marin"
+  },
+  "5fe82f23": {
+    "role": "naqah",
+    "locale": "ar",
+    "text": "مساء الخير يا عبدالله، معك ناقة. وصل تقرير أحمد الليلة: وضحة تعبانة وما أكلت من أمس، والعلف يكفي يومين. والباقي كلها بخير.",
+    "src": "/audio/call/5fe82f23.m4a",
+    "engine": "gpt-realtime-2.1",
+    "voice": "marin"
+  },
+  "afe77e37": {
+    "role": "naqah",
+    "locale": "en",
+    "text": "Good evening, Ahmed. This is NAQAH, an automated call from Al Safra Ranch. Do you have a minute?",
+    "src": "/audio/call/afe77e37.m4a",
+    "engine": "gpt-realtime-2.1",
+    "voice": "marin"
+  },
+  "ddeef447": {
+    "role": "naqah",
+    "locale": "en",
+    "text": "Is the herd alright? Is any camel sick or tired?",
+    "src": "/audio/call/ddeef447.m4a",
+    "engine": "gpt-realtime-2.1",
+    "voice": "marin"
+  },
+  "73f2e3c1": {
+    "role": "ahmed",
+    "locale": "en",
+    "text": "All fine, except Wadha. She’s a bit tired and hasn’t eaten since yesterday.",
+    "src": "/audio/call/73f2e3c1.m4a",
+    "engine": "gpt-realtime-2.1",
+    "voice": "cedar"
+  },
+  "848141b5": {
+    "role": "naqah",
+    "locale": "en",
+    "text": "I hope she feels better. And the feed, how many days will it last?",
+    "src": "/audio/call/848141b5.m4a",
+    "engine": "gpt-realtime-2.1",
+    "voice": "marin"
+  },
+  "e682784c": {
+    "role": "ahmed",
+    "locale": "en",
+    "text": "Two days.",
+    "src": "/audio/call/e682784c.m4a",
+    "engine": "gpt-realtime-2.1",
+    "voice": "cedar"
+  },
+  "56c3b56e": {
+    "role": "naqah",
+    "locale": "en",
+    "text": "Let me read it back: the herd is fine except Wadha, who is tired and hasn’t eaten since yesterday. The feed lasts two days. Shall I save it?",
+    "src": "/audio/call/56c3b56e.m4a",
+    "engine": "gpt-realtime-2.1",
+    "voice": "marin"
+  },
+  "821ee7a7": {
+    "role": "naqah",
+    "locale": "en",
+    "text": "Good evening, Abdullah. This is NAQAH. Ahmed’s report came in tonight: Wadha is tired and hasn’t eaten since yesterday, and the feed lasts two days. The rest of the herd is fine.",
+    "src": "/audio/call/821ee7a7.m4a",
     "engine": "gpt-realtime-2.1",
     "voice": "marin"
   }
