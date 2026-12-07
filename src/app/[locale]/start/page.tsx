@@ -2,6 +2,7 @@
 
 import { ArrowLeft, ArrowRight, CheckCircle } from "@phosphor-icons/react";
 import { Fragment, Suspense, useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Logo } from "@/components/brand/Logo";
 import type { WorkspaceUpdate } from "@/components/setup";
@@ -71,7 +72,8 @@ function Onboarding() {
 
   useEffect(() => {
     // A farm finished elsewhere goes straight on; one finished here first shows its moment (see finish()).
-    if (finished && !finishing) router.replace(account ? planSelectionResumePath(locale, true, returnTo) : href("/app"));
+    // In the demo a finished ranch (usually the sample) asks first, so «جهّز عزبتك» never lands back on it.
+    if (finished && !finishing && account) router.replace(account ? planSelectionResumePath(locale, true, returnTo) : href("/app"));
   }, [account, finished, finishing, href, locale, returnTo, router]);
 
   // Focus the heading once per step, not on every keystroke.
@@ -80,6 +82,39 @@ function Onboarding() {
   }, [editing, step]);
 
   if (finishing) return <FinishMoment />;
+  if (hydrated && ws && finished && !account) {
+    const name = ws.settings.farm.name.trim() || m.app.overview.estateFallback;
+    return (
+      <div className="naqah-dusk flex min-h-dvh flex-col bg-[var(--dusk-1)] text-[var(--dusk-text)]">
+        <header className="mx-auto flex w-full max-w-[44rem] items-center justify-between gap-3 px-4 py-3 sm:px-6 sm:py-6">
+          <Logo locale={locale} href={href("/")} tone="light" />
+          <LocaleSwitcher tone="light" className="px-3" />
+        </header>
+        <main className="mx-auto flex w-full max-w-[44rem] flex-1 flex-col justify-center px-4 pb-16 sm:px-6">
+          <h1 className="text-[2rem] font-semibold leading-tight tracking-[-0.02em] sm:text-[2.75rem]">{f.existing.title}</h1>
+          <p className="mt-4 max-w-[36rem] text-[1.0625rem] leading-relaxed text-[var(--dusk-muted)]">{f.existing.body(name)}</p>
+          <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
+            <button
+              type="button"
+              onClick={() => {
+                startOnboarding("basic");
+                router.replace(href("/start"));
+              }}
+              className="naqah-press naqah-dusk-cta inline-flex min-h-12 items-center justify-center rounded-full px-8 text-[1rem] font-semibold focus-visible:outline-2 focus-visible:outline-offset-2"
+            >
+              {f.existing.start}
+            </button>
+            <Link
+              href={href("/app")}
+              className="inline-flex min-h-12 items-center justify-center rounded-full px-5 text-[1rem] font-semibold text-[var(--dusk-text)] underline decoration-[var(--dusk-muted)] underline-offset-4 hover:decoration-[var(--dusk-text)]"
+            >
+              {f.existing.back(name)}
+            </Link>
+          </div>
+        </main>
+      </div>
+    );
+  }
   if (!hydrated || !ws || finished) {
     return <div role="status" className="flex min-h-dvh items-center justify-center px-6 text-center text-muted">{finished ? f.opening : f.loading}</div>;
   }

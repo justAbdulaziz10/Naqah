@@ -265,7 +265,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               </Link>
             </div>
           </div>
-          {account ? null : <DemoNotice showSimulate={!isActive("/app/lab") && !isActive("/app")} labHref={href("/app/lab")} />}
+          {account ? null : <DemoNotice showSimulate={!isActive("/app/lab") && !isActive("/app")} labHref={href("/app/lab")} setUpHref={href("/start")} />}
         </header>
 
         <main id="main" tabIndex={-1} className="mx-auto w-full max-w-6xl flex-1 px-5 pb-[calc(6.5rem+env(safe-area-inset-bottom))] pt-5 focus:outline-none sm:px-6 lg:px-10 lg:pb-12 lg:pt-8">{children}</main>
@@ -312,7 +312,7 @@ export function AppShell({ children }: { children: ReactNode }) {
  * calls don't reach it yet. One bar, identical on every dashboard page, so no one mistakes it for
  * live data. The Call Lab remains reachable on narrow screens and from the bar on wider screens.
  */
-function DemoNotice({ showSimulate, labHref }: { showSimulate: boolean; labHref: string }) {
+function DemoNotice({ showSimulate, labHref, setUpHref }: { showSimulate: boolean; labHref: string; setUpHref: string }) {
   const { m } = useI18n();
   return (
     <div role="note" className="hidden bg-cream sm:block">
@@ -330,6 +330,9 @@ function DemoNotice({ showSimulate, labHref }: { showSimulate: boolean; labHref:
               <PhoneOutgoing size={14} aria-hidden />
             </Link>
           ) : null}
+          <Link href={setUpHref} prefetch={false} className="ms-2 inline-flex min-h-11 items-center whitespace-nowrap font-semibold text-espresso underline decoration-stone underline-offset-4 hover:decoration-espresso focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brown">
+            {m.common.demo.setUp}
+          </Link>
         </div>
       </div>
     </div>

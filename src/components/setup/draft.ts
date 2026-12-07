@@ -64,3 +64,12 @@ export function hasOwnSetupData(ws: Workspace | null): boolean {
   const fingerprint = setupFingerprint(ws);
   return !untouched.some((candidate) => setupFingerprint(candidate) === fingerprint);
 }
+
+/** True when the ranch is the sample one (by its name and worker), whatever has happened on it since. */
+export function isSampleRanch(ws: Workspace | null): boolean {
+  if (!ws) return false;
+  return (["ar", "en"] as const).some((locale) => {
+    const sample = createDemoWorkspace(locale, ws.settings.plan).settings;
+    return sample.farm.name === ws.settings.farm.name && sample.worker.phone === ws.settings.worker.phone;
+  });
+}

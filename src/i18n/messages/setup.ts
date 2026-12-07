@@ -26,6 +26,13 @@ export const setup = defineMessages({
       notSaved: "Your details could not be saved in this browser. Keep this page open, or they will be lost.",
       openDashboard: "Open dashboard",
       opening: "Opening your dashboard…",
+      /** /start when this browser already holds a finished ranch (usually the sample one). */
+      existing: {
+        title: "Set up your own ranch",
+        body: (name: string) => `This browser has ${name} open. Your own ranch takes its place here; you can load the sample again any time from Settings.`,
+        start: "Start my ranch",
+        back: (name: string) => `Back to ${name}`,
+      },
       setupEvent: "Ranch setup completed",
       panelLine: "Four short steps. Everything saves as you type.",
       finishTitle: "Your ranch is ready",
@@ -257,6 +264,7 @@ export const setup = defineMessages({
       demoTitle: "Demo",
       demoNote: "Everything here is sample data in this browser.",
       loadSample: "Load the sample ranch",
+      setUpOwn: "Set up your ranch",
       saved: "Saved",
       bar: {
         saved: "Saved",
@@ -378,6 +386,12 @@ export const setup = defineMessages({
       notSaved: "ما قدرنا نحفظ بياناتك في هذا المتصفح. خلّ الصفحة مفتوحة وإلا بتضيع.",
       openDashboard: "افتح لوحة العزبة",
       opening: "جاري فتح لوحة العزبة…",
+      existing: {
+        title: "جهّز عزبتك",
+        body: (name: string) => `فيه ${name} مفتوحة في هذا المتصفح. عزبتك بتاخذ مكانها هنا، وتقدر ترجع العزبة التجريبية متى ما بغيت من الإعدادات.`,
+        start: "ابدأ عزبتك",
+        back: (name: string) => `ارجع إلى ${name}`,
+      },
       setupEvent: "اكتمل إعداد العزبة",
       panelLine: "أربع خطوات قصيرة، وكل شي ينحفظ أول بأول.",
       finishTitle: "عزبتك جاهزة",
@@ -608,6 +622,7 @@ export const setup = defineMessages({
       demoTitle: "العرض التجريبي",
       demoNote: "كل شي هنا بيانات تجريبية في هذا المتصفح.",
       loadSample: "حمّل العزبة التجريبية",
+      setUpOwn: "جهّز عزبتك",
       saved: "انحفظ",
       bar: {
         saved: "انحفظ",

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject, type UIEvent } from "react";
 import { CaretDown, CheckCircle, WarningCircle } from "@phosphor-icons/react";
 import { Button, Card, CardBody, ConfirmDialog } from "@/components/ui";
+import { ButtonLink } from "@/components/ui/Button";
 import {
   EmergencySection,
   QuestionsFields,
@@ -608,6 +609,7 @@ export default function SettingsPage() {
             <CardBody className="space-y-4 pt-5">
               <p className="text-sm text-muted">{s.demoNote}</p>
               <div className="flex flex-wrap gap-3">
+                <ButtonLink href={href("/start")} prefetch={false}>{s.setUpOwn}</ButtonLink>
                 <Button variant="secondary" onClick={() => (hasOwnSetupData(ws) ? setConfirmingSample(true) : startDemo(locale, ws.settings.plan))}>
                   {s.loadSample}
                 </Button>
