@@ -1,10 +1,11 @@
 import { createServer } from "vite";
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync, copyFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync, copyFileSync, unlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { mkdtemp } from "node:fs/promises";
 import { spawnSync } from "node:child_process";
+import { WebSocket } from "ws";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const audioDir = join(root, "public/audio/call");
@@ -14,6 +15,14 @@ const MAX_PREFLIGHT_USD = 0.8;
 const HARD_CAP_USD = 1;
 const CAP_BYTES = 6 * 1024 * 1024;
 const MODEL = "gpt-4o-mini-tts";
+const REALTIME_MODEL = "gpt-realtime-2.1";
+const REALTIME_AUDIO_OUTPUT_USD_PER_MILLION = 64;
+const REALTIME_TEXT_INPUT_USD_PER_MILLION = 4;
+// One verified probe used about 24 audio tokens/sec in response.usage; keep the estimate tied to observed billing.
+const REALTIME_AUDIO_TOKENS_PER_SECOND = 24;
+const REALTIME_PREFLIGHT_USD = 0.35;
+const REALTIME_RETRIES = 2;
+const REALTIME_EXPECTED_ATTEMPTS = 1.1;
 const DELIVERY = {
   ahmed: {
     ar: "Speak as a casual, relaxed Saudi camel-ranch worker in natural Najdi Gulf Arabic. Use a warm, conversational pace and clear Gulf pronunciation of names and numbers. Do not use formal Modern Standard Arabic pronunciation or an Egyptian or Levantine accent.",
@@ -37,15 +46,26 @@ const REPORT_CALL_KEY_LINES = [
 
 function parseArgs() {
   const args = process.argv.slice(2);
-  const result = { dryRun: false, limit: Infinity };
+  const result = { dryRun: false, limit: Infinity, engine: "tts", scope: "all", spentUsd: 0 };
   for (let i = 0; i < args.length; i += 1) {
     if (args[i] === "--dry-run") result.dryRun = true;
+    else if (args[i] === "--engine") {
+      result.engine = args[++i];
+      if (!["tts", "realtime"].includes(result.engine)) throw new Error("--engine must be tts or realtime");
+    } else if (args[i] === "--scope") {
+      result.scope = args[++i];
+      if (!["all", "landing"].includes(result.scope)) throw new Error("--scope must be all or landing");
+    } else if (args[i] === "--spent-usd") {
+      result.spentUsd = Number(args[++i]);
+      if (!Number.isFinite(result.spentUsd) || result.spentUsd < 0) throw new Error("--spent-usd must be a non-negative number");
+    }
     else if (args[i] === "--limit") {
       const limit = Number(args[++i]);
       if (!Number.isInteger(limit) || limit < 1) throw new Error("--limit must be a positive integer");
       result.limit = limit;
     } else throw new Error(`Unknown argument: ${args[i]}`);
   }
+  if (result.engine === "realtime" && result.scope !== "landing") throw new Error("--engine realtime currently requires --scope landing");
   return result;
 }
 
@@ -88,9 +108,73 @@ function addLandingCopy(lines, landing, hashApi) {
     for (const turn of call.transcript) recordLine(lines, hashApi, turn.who === "ahmed" ? "ahmed" : "naqah", locale, turn.text);
     recordLine(lines, hashApi, "naqah", locale, call.readback.ask);
     recordLine(lines, hashApi, "ahmed", locale, call.readback.yes);
+    recordLine(lines, hashApi, "naqah", locale, call.readback.done);
     recordLine(lines, hashApi, "naqah", locale, call.owner.summary);
     recordLine(lines, hashApi, "naqah", locale, call.owner.none);
   }
+}
+
+const PREVIOUS_LANDING_LINES = [
+  { locale: "en", role: "naqah", text: "Good evening, Ahmed. This is NAQAH, an automated call from Al Safra Ranch. How is the water today?" },
+  { locale: "en", role: "ahmed", text: "Fine." },
+  { locale: "en", role: "naqah", text: "How much feed is left?" },
+  { locale: "en", role: "ahmed", text: "Not sure exactly. Roughly enough for three days." },
+  { locale: "en", role: "naqah", text: "Three days, approximately. And Wadha, how does she look today?" },
+  { locale: "en", role: "ahmed", text: "She isn’t eating well." },
+  { locale: "en", role: "naqah", text: "Wadha, not eating well. I’ll read everything back before anything is kept." },
+  { locale: "en", role: "naqah", text: "Is that right?" },
+  { locale: "en", role: "ahmed", text: "Yes, that’s right" },
+  { locale: "en", role: "naqah", text: "Wadha isn’t eating well, and feed lasts about three days. The water is fine." },
+  { locale: "ar", role: "naqah", text: "مساء الخير يا أحمد، معك ناقة، مكالمة آلية من عزبة الصفراء. كيف الماء اليوم؟" },
+  { locale: "ar", role: "ahmed", text: "تمام." },
+  { locale: "ar", role: "naqah", text: "كم باقي عندكم من العلف؟" },
+  { locale: "ar", role: "ahmed", text: "ما أدري بالضبط، تقريبًا يكفي ثلاث أيام." },
+  { locale: "ar", role: "naqah", text: "ثلاث أيام تقريبًا. ووضحة، كيف شكلها اليوم؟" },
+  { locale: "ar", role: "ahmed", text: "ما تأكل زين." },
+  { locale: "ar", role: "naqah", text: "وضحة ما تأكل زين. بأعيد عليك كل شيء قبل ما يُحفظ." },
+  { locale: "ar", role: "naqah", text: "صحيح؟" },
+  { locale: "ar", role: "ahmed", text: "نعم، صحيح" },
+  { locale: "ar", role: "naqah", text: "وضحة ما تأكل زين، والعلف يكفي ثلاث أيام تقريبًا. الماء بخير." },
+];
+
+function landingLines(landing, hashApi) {
+  const lines = new Map();
+  addLandingCopy(lines, landing, hashApi);
+  return [...lines.values()];
+}
+
+function realtimeInstructions(line, bridgeSource) {
+  const target = JSON.stringify(line.text);
+  if (line.role === "naqah") {
+    return `${modelDelivery(bridgeSource, line.locale)} Speak exactly the following text verbatim, with no additions, no greetings, and no paraphrase. Deliver it as one natural phone-call turn: ${target}`;
+  }
+  const delivery = line.locale === "ar"
+    ? "Speak as a relaxed Saudi camel-ranch worker in casual, natural Najdi Arabic, as a male voice. Keep the delivery unhurried and conversational."
+    : "Speak as a calm, natural male worker replying on a phone call, relaxed and conversational.";
+  return `${delivery} Speak exactly the following text verbatim, with no additions, no greetings, and no paraphrase. Deliver it as one natural phone-call turn: ${target}`;
+}
+
+function normalizeTranscript(text) {
+  return text.normalize("NFKC")
+    .replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED]/gu, "")
+    .toLocaleLowerCase()
+    .replace(/[\p{P}\p{S}]/gu, " ")
+    .replace(/\s+/gu, " ").trim();
+}
+
+function estimateRealtimeCost(lines) {
+  const attempts = REALTIME_EXPECTED_ATTEMPTS;
+  let audioSeconds = 0;
+  let inputTextTokens = 0;
+  for (const line of lines) {
+    const seconds = [...line.text].length / (line.locale === "ar" ? 13 : 15);
+    audioSeconds += seconds * attempts;
+    const prompt = realtimeInstructions(line, bridgeSource);
+    inputTextTokens += Math.ceil([...prompt].length / 2) * attempts;
+  }
+  const audioCost = audioSeconds * REALTIME_AUDIO_TOKENS_PER_SECOND * REALTIME_AUDIO_OUTPUT_USD_PER_MILLION / 1_000_000;
+  const textCost = inputTextTokens * REALTIME_TEXT_INPUT_USD_PER_MILLION / 1_000_000;
+  return { attempts, audioSeconds, inputTextTokens, audioCost, textCost, usd: audioCost + textCost };
 }
 
 function sampleAnswer(session, locale) {
@@ -193,6 +277,12 @@ function readManifest() {
   catch { throw new Error(`Invalid manifest JSON: ${manifestFile}`); }
 }
 
+function isVerifiedRealtime(line, manifest) {
+  const voice = line.role === "naqah" ? "marin" : "cedar";
+  return manifest[line.hash]?.engine === REALTIME_MODEL && manifest[line.hash]?.voice === voice
+    && existsSync(join(audioDir, `${line.hash}.m4a`));
+}
+
 function printSummary(lines) {
   const cost = estimatedCost(lines);
   const counts = {};
@@ -256,6 +346,203 @@ async function generate(lines, currentManifest, apiKey) {
   console.log(`Finished: ${generated} generated, ${skipped} existing clips skipped; estimated spend $${cumulativeEstimate.toFixed(4)}; audio ${totalBytes} bytes (${(totalBytes / 1024 / 1024).toFixed(2)} MiB).`);
 }
 
+function writePcmWav(file, audio) {
+  let start = 0;
+  let end = audio.length - (audio.length % 2);
+  const samples = new Int16Array(audio.buffer, audio.byteOffset, Math.floor(audio.byteLength / 2));
+  const threshold = 260;
+  const padding = 24000 * 2 * 0.12;
+  let first = -1;
+  let last = -1;
+  for (let i = 0; i < samples.length; i += 1) {
+    if (Math.abs(samples[i]) > threshold) {
+      if (first < 0) first = i;
+      last = i;
+    }
+  }
+  if (first >= 0) {
+    start = Math.max(0, (first - padding) * 2);
+    end = Math.min(end, (last + padding + 1) * 2);
+  }
+  const pcm = audio.subarray(start, end);
+  const wav = Buffer.alloc(44 + pcm.length);
+  wav.write("RIFF", 0); wav.writeUInt32LE(36 + pcm.length, 4); wav.write("WAVE", 8);
+  wav.write("fmt ", 12); wav.writeUInt32LE(16, 16); wav.writeUInt16LE(1, 20);
+  wav.writeUInt16LE(1, 22); wav.writeUInt32LE(24000, 24); wav.writeUInt32LE(48000, 28);
+  wav.writeUInt16LE(2, 32); wav.writeUInt16LE(16, 34); wav.write("data", 36);
+  wav.writeUInt32LE(pcm.length, 40); pcm.copy(wav, 44);
+  writeFileSync(file, wav);
+  return pcm.length / 48000;
+}
+
+function realtimeAttempt(line, apiKey, bridgeSource, maxOutputTokens) {
+  return new Promise((resolveAttempt, rejectAttempt) => {
+    const socket = new WebSocket(`wss://api.openai.com/v1/realtime?model=${REALTIME_MODEL}`, {
+      headers: { Authorization: `Bearer ${apiKey}` }, perMessageDeflate: false,
+      handshakeTimeout: 30_000, maxPayload: 8 * 1024 * 1024,
+    });
+    const audio = [];
+    const transcripts = [];
+    let sessionReady = false;
+    let finished = false;
+    const timeout = setTimeout(() => finishError(new Error("Realtime response timed out")), 60_000);
+    const finishError = (error) => {
+      if (finished) return;
+      finished = true; clearTimeout(timeout); socket.close(); rejectAttempt(error);
+    };
+    socket.on("error", finishError);
+    socket.on("close", (code, reason) => {
+      if (!finished) finishError(new Error(`Realtime socket closed (${code}): ${reason.toString().slice(0, 160)}`));
+    });
+    socket.on("open", () => socket.send(JSON.stringify({
+      type: "session.update",
+      session: {
+        type: "realtime", model: REALTIME_MODEL, output_modalities: ["audio"],
+        instructions: realtimeInstructions(line, bridgeSource),
+        reasoning: { effort: "minimal" },
+        audio: { output: { format: { type: "audio/pcm", rate: 24000 }, voice: line.role === "naqah" ? "marin" : "cedar" } },
+      },
+    })));
+    socket.on("message", (raw) => {
+      let event;
+      try { event = JSON.parse(raw.toString()); } catch { finishError(new Error("Realtime sent invalid JSON")); return; }
+      if (event.type === "error") {
+        finishError(new Error(`Realtime error: ${event.error?.message ?? "unknown provider error"}`));
+      } else if (event.type === "session.updated" && !sessionReady) {
+        sessionReady = true;
+        socket.send(JSON.stringify({ type: "response.create", response: { output_modalities: ["audio"], instructions: realtimeInstructions(line, bridgeSource), max_output_tokens: maxOutputTokens } }));
+      } else if (event.type === "response.output_audio.delta") {
+        audio.push(Buffer.from(event.delta, "base64"));
+      } else if (event.type === "response.output_audio_transcript.done") {
+        if (typeof event.transcript === "string") transcripts.push(event.transcript);
+      } else if (event.type === "response.done") {
+        const response = event.response ?? {};
+        if (response.status && response.status !== "completed") {
+          const error = new Error(`Realtime response ended with status ${response.status}${response.status_details ? ` (${JSON.stringify(response.status_details)})` : ""}`);
+          error.usage = response.usage ?? null;
+          finishError(error);
+          return;
+        }
+        if (finished) return;
+        finished = true; clearTimeout(timeout); socket.close();
+        resolveAttempt({ audio: Buffer.concat(audio), transcript: transcripts.join(" "), usage: response.usage ?? null });
+      }
+    });
+  });
+}
+
+function measuredRealtimeCost(usage) {
+  if (!usage) return null;
+  const inputText = usage.input_token_details?.text_tokens ?? usage.input_tokens ?? 0;
+  const inputAudio = usage.input_token_details?.audio_tokens ?? 0;
+  const outputText = usage.output_token_details?.text_tokens ?? 0;
+  const outputAudio = usage.output_token_details?.audio_tokens ?? 0;
+  return (inputText * REALTIME_TEXT_INPUT_USD_PER_MILLION + outputText * 24
+    + inputAudio * 32 + outputAudio * REALTIME_AUDIO_OUTPUT_USD_PER_MILLION) / 1_000_000;
+}
+
+async function generateRealtime(lines, currentManifest, apiKey, engineHashes, hashApi, budgetSpent) {
+  if (!existsSync("/usr/bin/afconvert")) throw new Error("/usr/bin/afconvert is required to encode compact AAC clips");
+  mkdirSync(audioDir, { recursive: true });
+  const tempDir = await mkdtemp(join(tmpdir(), "naqah-realtime-audio-"));
+  const manifest = { ...currentManifest };
+  const lineResults = [];
+  let measuredSpend = budgetSpent;
+  let generated = 0;
+  let failed = 0;
+  try {
+    for (let lineIndex = 0; lineIndex < lines.length; lineIndex += 1) {
+      const line = lines[lineIndex];
+      const target = join(audioDir, `${line.hash}.m4a`);
+      if (isVerifiedRealtime(line, manifest)) {
+        lineResults.push({ line, attempts: 0, ok: true, transcript: "Previously verified Realtime clip", duration: null, bytes: statSync(target).size });
+        continue;
+      }
+      let attemptNumber = 0;
+      let verified = false;
+      let accepted;
+      let lastTranscript = "";
+      while (attemptNumber <= REALTIME_RETRIES && !verified) {
+        attemptNumber += 1;
+        const expectedSeconds = [...line.text].length / (line.locale === "ar" ? 13 : 15);
+        const outputTokenCap = Math.max(512, Math.ceil(expectedSeconds * REALTIME_AUDIO_TOKENS_PER_SECOND * 2 + 64));
+        const promptTokensEstimate = Math.ceil([...realtimeInstructions(line, bridgeSource)].length / 2);
+        const nextRequestCeiling = outputTokenCap * REALTIME_AUDIO_OUTPUT_USD_PER_MILLION / 1_000_000
+          + promptTokensEstimate * REALTIME_TEXT_INPUT_USD_PER_MILLION / 1_000_000;
+        const futureExpectedSpend = lines.slice(lineIndex + 1).filter((futureLine) => !isVerifiedRealtime(futureLine, manifest)).reduce((sum, futureLine) => {
+          const seconds = [...futureLine.text].length / (futureLine.locale === "ar" ? 13 : 15);
+          const promptTokens = Math.ceil([...realtimeInstructions(futureLine, bridgeSource)].length / 2);
+          return sum + REALTIME_EXPECTED_ATTEMPTS * (seconds * REALTIME_AUDIO_TOKENS_PER_SECOND * REALTIME_AUDIO_OUTPUT_USD_PER_MILLION / 1_000_000
+            + promptTokens * REALTIME_TEXT_INPUT_USD_PER_MILLION / 1_000_000);
+        }, 0);
+        if (measuredSpend + nextRequestCeiling + futureExpectedSpend > REALTIME_PREFLIGHT_USD) {
+          lineResults.push({ line, attempts: attemptNumber - 1, ok: false, transcript: "Stopped before request: remaining $0.35 cap is insufficient" });
+          failed += 1;
+          break;
+        }
+        let result;
+        try { result = await realtimeAttempt(line, apiKey, bridgeSource, outputTokenCap); }
+        catch (error) {
+          const cost = measuredRealtimeCost(error.usage);
+          measuredSpend += cost ?? promptTokensEstimate * REALTIME_TEXT_INPUT_USD_PER_MILLION / 1_000_000;
+          lastTranscript = `ERROR: ${error.message}`;
+          if (attemptNumber > REALTIME_RETRIES) {
+            lineResults.push({ line, attempts: attemptNumber, ok: false, transcript: lastTranscript });
+            failed += 1;
+          }
+          continue;
+        }
+        const cost = measuredRealtimeCost(result.usage);
+        if (cost !== null) measuredSpend += cost;
+        lastTranscript = result.transcript;
+        if (normalizeTranscript(result.transcript) === normalizeTranscript(line.text) && result.audio.length > 0) {
+          verified = true; accepted = result;
+        }
+      }
+      if (!verified) {
+        if (!lineResults.some((entry) => entry.line.hash === line.hash)) {
+          lineResults.push({ line, attempts: attemptNumber, ok: false, transcript: lastTranscript || "No transcript/audio" });
+          failed += 1;
+        }
+        continue;
+      }
+      const wavFile = join(tempDir, `${line.hash}.wav`);
+      const m4aFile = join(tempDir, `${line.hash}.m4a`);
+      const duration = writePcmWav(wavFile, accepted.audio);
+      const converted = spawnSync("/usr/bin/afconvert", ["-f", "m4af", "-d", "aac", "-b", "36000", "-c", "1", wavFile, m4aFile], { encoding: "utf8" });
+      if (converted.status !== 0 || !existsSync(m4aFile)) throw new Error(`afconvert failed for ${line.hash}: ${converted.stderr || converted.error?.message || "unknown error"}`);
+      copyFileSync(m4aFile, target);
+      manifest[line.hash] = { role: line.role, locale: line.locale, text: line.text, src: `/audio/call/${line.hash}.m4a`, engine: REALTIME_MODEL, voice: line.role === "naqah" ? "marin" : "cedar" };
+      writeFileSync(manifestFile, `${JSON.stringify(manifest, null, 2)}\n`);
+      generated += 1;
+      lineResults.push({ line, attempts: attemptNumber, ok: true, transcript: accepted.transcript, duration, bytes: statSync(target).size });
+      console.log(`Verified ${line.locale}/${line.role} ${line.hash} on attempt ${attemptNumber} (${duration.toFixed(1)}s)`);
+    }
+    if (failed === 0) {
+      const currentLandingHashes = new Set(lines.map((line) => line.hash));
+      let removed = 0;
+      for (const old of PREVIOUS_LANDING_LINES) {
+        const hash = hashApi.callAudioHash(old.role, old.locale, old.text);
+        if (currentLandingHashes.has(hash) || engineHashes.has(hash) || !manifest[hash]) continue;
+        delete manifest[hash];
+        const file = join(audioDir, `${hash}.m4a`);
+        if (existsSync(file)) unlinkSync(file);
+        removed += 1;
+      }
+      writeFileSync(manifestFile, `${JSON.stringify(manifest, null, 2)}\n`);
+      console.log(`Removed ${removed} obsolete landing clips; Call Lab hashes were preserved.`);
+    }
+  } finally {
+    rmSync(tempDir, { recursive: true, force: true });
+  }
+  console.log(`Landing result: ${generated} generated, ${failed} failed; measured spend for this invocation $${(measuredSpend - budgetSpent).toFixed(5)}, cumulative budget meter $${measuredSpend.toFixed(5)}.`);
+  for (const result of lineResults) console.log(`${result.ok ? "PASS" : "FAIL"} ${result.line.locale}/${result.line.role} ${result.line.hash} attempts=${result.attempts} transcript=${JSON.stringify(result.transcript)}${result.ok && result.duration !== null ? ` duration=${result.duration.toFixed(1)}s bytes=${result.bytes}` : result.ok ? ` bytes=${result.bytes}` : ""}`);
+  const totalBytes = readdirSync(audioDir).filter((name) => name.endsWith(".m4a")).reduce((sum, name) => sum + statSync(join(audioDir, name)).size, 0);
+  console.log(`Audio directory: ${totalBytes} bytes (${(totalBytes / 1024 / 1024).toFixed(2)} MiB); landing API spend measured from reported token usage where available.`);
+  if (failed) process.exitCode = 2;
+}
+
+
 const options = parseArgs();
 let VITE;
 let bridgeSource;
@@ -273,41 +560,68 @@ try {
     VITE.ssrLoadModule("/src/i18n/messages/landing.ts"),
   ]);
   bridgeSource = readFileSync(join(root, "services/voice-bridge/server.mjs"), "utf8");
-  const lines = new Map();
-  addLandingCopy(lines, landingModule.landing, hashApi);
-  for (const locale of ["ar", "en"]) await addEngineCopy(lines, hashApi, locale);
-  // Keep the core report path easy to generate under the demo's small audio asset budget.
-  for (const line of REPORT_CALL_KEY_LINES) recordLine(lines, hashApi, line.role, line.locale, line.text);
-  const priority = new Map(REPORT_CALL_KEY_LINES.map((line, index) => [hashApi.callAudioHash(line.role, line.locale, line.text), index]));
-  const prioritized = [...lines.values()].filter((line) => priority.has(line.hash)).sort((a, b) => priority.get(a.hash) - priority.get(b.hash));
-  const buckets = new Map(["ar/naqah", "ar/ahmed", "en/naqah", "en/ahmed"].map((key) => [key, []]));
-  for (const line of lines.values()) {
-    if (priority.has(line.hash)) continue;
-    buckets.get(`${line.locale}/${line.role}`).push(line);
-  }
-  for (const bucket of buckets.values()) bucket.sort((a, b) => a.hash.localeCompare(b.hash));
-  const remainder = [];
-  for (let index = 0; ; index += 1) {
-    let added = false;
-    for (const bucket of buckets.values()) {
-      const line = bucket[index];
-      if (line) { remainder.push(line); added = true; }
-    }
-    if (!added) break;
-  }
-  const all = [...prioritized, ...remainder];
-  const selected = all.slice(0, options.limit);
-  printSummary(selected);
-  if (options.limit !== Infinity) console.log(`--limit ${options.limit} selected ${selected.length} of ${all.length} unique candidates.`);
   const manifest = readManifest();
-  const missing = selected.filter((line) => !existsSync(join(audioDir, `${line.hash}.m4a`)));
-  const pending = estimatedCost(missing);
-  console.log(`Missing clips: ${missing.length}; estimated new spend: $${pending.usd.toFixed(4)}.`);
-  if (options.dryRun) process.exitCode = 0;
-  else {
-    if (pending.usd > MAX_PREFLIGHT_USD) throw new Error(`Preflight estimate $${pending.usd.toFixed(4)} exceeds $${MAX_PREFLIGHT_USD.toFixed(2)}; no API calls made`);
-    const apiKey = loadAudioKey();
-    await generate(selected, manifest, apiKey);
+  if (options.scope === "landing") {
+    const selected = landingLines(landingModule.landing, hashApi).slice(0, options.limit);
+    if (options.engine === "realtime") {
+      const pending = selected.filter((line) => !isVerifiedRealtime(line, manifest));
+      const estimate = estimateRealtimeCost(pending);
+      console.log(`Realtime ${REALTIME_MODEL}: ${selected.length} landing clips; ${pending.length} need generation; ${estimate.audioSeconds.toFixed(1)} expected output seconds across ${estimate.attempts.toFixed(2)} attempts per line.`);
+      console.log(`Estimate: audio $${estimate.audioCost.toFixed(4)} + prompt text $${estimate.textCost.toFixed(4)} = $${estimate.usd.toFixed(4)} (audio ${REALTIME_AUDIO_TOKENS_PER_SECOND} tokens/sec at $64/M; text $4/M; ${REALTIME_EXPECTED_ATTEMPTS.toFixed(2)} expected attempts per line). Prior spend supplied: $${options.spentUsd.toFixed(4)}.`);
+      if (options.limit !== Infinity) console.log(`--limit ${options.limit} selected ${selected.length} landing lines.`);
+      if (estimate.usd + options.spentUsd > REALTIME_PREFLIGHT_USD) throw new Error(`Estimate plus prior spend $${(estimate.usd + options.spentUsd).toFixed(4)} exceeds $${REALTIME_PREFLIGHT_USD.toFixed(2)}; no API calls made`);
+      if (options.dryRun) process.exitCode = 0;
+      else {
+        const engineCopy = new Map();
+        for (const locale of ["ar", "en"]) await addEngineCopy(engineCopy, hashApi, locale);
+        const apiKey = loadAudioKey();
+        await generateRealtime(selected, manifest, apiKey, new Set(engineCopy.keys()), hashApi, options.spentUsd);
+      }
+    } else {
+      const missing = selected.filter((line) => !existsSync(join(audioDir, `${line.hash}.m4a`)));
+      const pending = estimatedCost(missing);
+      printSummary(selected);
+      console.log(`Missing clips: ${missing.length}; estimated new spend: $${pending.usd.toFixed(4)}.`);
+      if (options.dryRun) process.exitCode = 0;
+      else {
+        if (pending.usd > MAX_PREFLIGHT_USD) throw new Error(`Preflight estimate $${pending.usd.toFixed(4)} exceeds $${MAX_PREFLIGHT_USD.toFixed(2)}; no API calls made`);
+        await generate(selected, manifest, loadAudioKey());
+      }
+    }
+  } else {
+    const lines = new Map();
+    addLandingCopy(lines, landingModule.landing, hashApi);
+    for (const locale of ["ar", "en"]) await addEngineCopy(lines, hashApi, locale);
+    for (const line of REPORT_CALL_KEY_LINES) recordLine(lines, hashApi, line.role, line.locale, line.text);
+    const priority = new Map(REPORT_CALL_KEY_LINES.map((line, index) => [hashApi.callAudioHash(line.role, line.locale, line.text), index]));
+    const prioritized = [...lines.values()].filter((line) => priority.has(line.hash)).sort((a, b) => priority.get(a.hash) - priority.get(b.hash));
+    const buckets = new Map(["ar/naqah", "ar/ahmed", "en/naqah", "en/ahmed"].map((key) => [key, []]));
+    for (const line of lines.values()) {
+      if (priority.has(line.hash)) continue;
+      buckets.get(`${line.locale}/${line.role}`).push(line);
+    }
+    for (const bucket of buckets.values()) bucket.sort((a, b) => a.hash.localeCompare(b.hash));
+    const remainder = [];
+    for (let index = 0; ; index += 1) {
+      let added = false;
+      for (const bucket of buckets.values()) {
+        const line = bucket[index];
+        if (line) { remainder.push(line); added = true; }
+      }
+      if (!added) break;
+    }
+    const all = [...prioritized, ...remainder];
+    const selected = all.slice(0, options.limit);
+    printSummary(selected);
+    if (options.limit !== Infinity) console.log(`--limit ${options.limit} selected ${selected.length} of ${all.length} unique candidates.`);
+    const missing = selected.filter((line) => !existsSync(join(audioDir, `${line.hash}.m4a`)));
+    const pending = estimatedCost(missing);
+    console.log(`Missing clips: ${missing.length}; estimated new spend: $${pending.usd.toFixed(4)}.`);
+    if (options.dryRun) process.exitCode = 0;
+    else {
+      if (pending.usd > MAX_PREFLIGHT_USD) throw new Error(`Preflight estimate $${pending.usd.toFixed(4)} exceeds $${MAX_PREFLIGHT_USD.toFixed(2)}; no API calls made`);
+      await generate(selected, manifest, loadAudioKey());
+    }
   }
 } catch (error) {
   console.error(error instanceof Error ? error.message : String(error));
