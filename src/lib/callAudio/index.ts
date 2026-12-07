@@ -82,8 +82,11 @@ function pauseFor(ms: number, onCancel: (cancel: () => void) => void): Promise<v
 }
 
 /** How long a line stays on screen when it is not voiced: about a reading pace, never under 1.4 s. */
+/** The clips are spoken a little slowly; they play at this rate, pitch kept, so the call keeps a natural phone pace. */
+export const CALL_AUDIO_RATE = 1.15;
+
 export function silentLineMs(text: string): number {
-  return Math.max(1400, normalizeCallText(text).length * 55);
+  return Math.round(Math.max(1400, normalizeCallText(text).length * 55) / CALL_AUDIO_RATE);
 }
 
 export interface CallVoiceOptions {
@@ -155,6 +158,8 @@ export function useCallVoice(): UseCallVoiceResult {
         } else if (selection.kind === "clip") {
           const audio = new Audio(selection.clip.src);
           audio.muted = mutedRef.current;
+          audio.preservesPitch = true;
+          audio.playbackRate = CALL_AUDIO_RATE;
           activeAudio.current = audio;
           try {
             await waitForAudio(audio, hold);

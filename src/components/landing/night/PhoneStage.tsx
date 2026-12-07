@@ -172,10 +172,10 @@ export function PhoneStage({ copy }: { copy: CallCopy }) {
       .play(
         lines.slice(from).map((line) => ({ role: line.who, locale, text: line.text })),
         {
-          gapMs: 350,
+          gapMs: 150,
           beforeLine: (index) => {
             if (run.current === token) setSpeaking(lines[from + index].who);
-            return reducedMotion ? 300 : 700;
+            return reducedMotion ? 150 : 300;
           },
           onLine: (index) => {
             if (run.current !== token) return;
