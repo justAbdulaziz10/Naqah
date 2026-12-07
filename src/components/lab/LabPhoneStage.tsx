@@ -1,7 +1,7 @@
 "use client";
 
 import { DotsNine, MicrophoneSlash, PhoneDisconnect, Plus, SpeakerHigh, VideoCamera, X } from "@phosphor-icons/react";
-import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
 import { Field, Input } from "@/components/ui/Field";
 import type { Workspace } from "@/domain";
@@ -14,7 +14,7 @@ import { cn } from "@/lib/cn";
 import { CallKey } from "@/components/visuals/CallKey";
 import { PhoneFrame, statusClock } from "@/components/visuals/PhoneFrame";
 import { IncomingKeys } from "./LabCallPreview";
-import { scenarioMessageKey, type PickerScenario } from "./labStore";
+import { scenarioMessageKey, useLabCall, type PickerScenario } from "./labStore";
 
 function subscribeNothing() { return () => {}; }
 const voiceAvailable = () => typeof window !== "undefined" && "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
@@ -114,7 +114,8 @@ export function PhoneStage({
   const latestSpeaker = session?.turns[turnCount - 1]?.speaker;
   const reducedMotion = useSyncExternalStore(subscribeReducedMotion, reducedMotionPreference, () => false);
   const voiceSupported = useSyncExternalStore(subscribeNothing, voiceAvailable, () => false);
-  const [speakLines, setSpeakLines] = useState(false);
+  const speakLines = useLabCall((state) => state.speak);
+  const setSpeakLines = useCallback((speak: boolean) => useLabCall.getState().patch({ speak }), []);
   const [input, setInput] = useState("");
   const [inputError, setInputError] = useState(false);
   const transcriptRef = useRef<HTMLDivElement>(null);

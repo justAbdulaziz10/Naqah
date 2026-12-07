@@ -10,6 +10,8 @@ import { useHashTarget } from "@/components/dashboard/useHashTarget";
 import { callKindLabel } from "@/components/dashboard/callLabels";
 import { TaskCalendarLink } from "@/components/integrations/TaskCalendarLink";
 import { VerificationSteps } from "@/components/tasks/VerificationSteps";
+import { SectionIntro, TryIt } from "@/components/guide/TryIt";
+import { spotlight, whenMarked } from "@/components/guide/spotlight";
 import { AttemptDots } from "@/components/visuals/AttemptDots";
 import { Badge, ButtonLink, Card, Segmented } from "@/components/ui";
 import { openTaskTickets } from "@/domain";
@@ -120,6 +122,11 @@ export default function TicketsPage() {
   const hasAnything = ws.taskTickets.length + ws.relays.length > 0;
   const waitingRelays = ws.relays.filter((relay) => !relay.delivered && !relayUndelivered(relay.id)).length;
   const summary = m.app.tickets.summary(openTasks.length, undelivered.length, waitingRelays);
+  // «جرّبها»: ring the latest task that closed on the worker's yes; its steps say how it got there.
+  const showClosedTask = () => {
+    setTab("active");
+    whenMarked("data-try", ["closed-task"], (element) => element && spotlight(element));
+  };
 
   return (
     <div className="naqah-page space-y-6 pb-8">
@@ -136,9 +143,15 @@ export default function TicketsPage() {
             { value: "history", label: m.app.tickets.history },
           ]}
         /> : null}
-      />
+      >
+        {account ? null : (
+          <SectionIntro action={closedTasks.length ? <TryIt label={m.app.guide.tickets.try} onTry={showClosedTask} /> : null}>
+            {m.app.guide.tickets.intro(worker)}
+          </SectionIntro>
+        )}
+      </PageHeader>
 
-      <Card className="min-w-0">
+      <Card data-tour="tasks" className="min-w-0">
         <div className={cn(showTaskColumns && "grid items-start lg:grid-cols-[minmax(0,1.8fr)_minmax(16rem,1fr)]")}>
           <div className="min-w-0 divide-y divide-stone/70">
           {tasks.length ? (
@@ -237,7 +250,7 @@ export default function TicketsPage() {
                   }
                 >
                   {recentlyClosed.map((ticket, index) => (
-                    <li key={ticket.id} className="py-5 first:pt-2 last:pb-0" style={{ "--i": index } as CSSProperties}>
+                    <li key={ticket.id} data-try={index === 0 ? "closed-task" : undefined} className="py-5 first:pt-2 last:pb-0" style={{ "--i": index } as CSSProperties}>
                       <p className="font-medium leading-relaxed text-espresso">{ticket.instruction}</p>
                       <VerificationSteps ws={ws} ticket={ticket} worker={worker} now={now} className="mt-3" />
                     </li>

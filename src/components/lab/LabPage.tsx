@@ -1,7 +1,8 @@
 "use client";
 
-import { lazy, Suspense, useCallback, useMemo, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { SectionIntro, TryIt } from "@/components/guide/TryIt";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import {
@@ -125,6 +126,8 @@ function DemoLab() {
   const [simulatorOpen, setSimulatorOpen] = useState(Boolean(session));
   const [launch, setLaunch] = useState<LabLaunch | null>(null);
   const clearLaunch = useCallback(() => setLaunch(null), []);
+  // The speaker is per visit: leaving the lab switches it off.
+  useEffect(() => () => useLabCall.getState().patch({ speak: false }), []);
 
   if (!ws || !availability) return null;
 
@@ -152,6 +155,26 @@ function DemoLab() {
     update((current) => withDemoHeat(current, now));
   }
 
+  /**
+   * «جرّبها»: the report call, playing with the speaker on. If the call is not due yet, the demo clock
+   * moves to its time first (the same jump as "Go to the call time"), so it always starts.
+   */
+  function playReportCall() {
+    lab.patch({ speak: true });
+    if (session && !session.done) return;
+    const call = reportCallAvailability;
+    const at = call.due || call.active ? now : call.next ?? atRiyadhTime(now, 17, 0, 1);
+    if (at !== now) update((current) => setClockTo(current, at));
+    lab.patch({ selected: "report_call" });
+    setLaunch({ scenario: "report_call", now: at, pickUp: true });
+    setSimulatorOpen(true);
+    requestAnimationFrame(() => {
+      const phone = document.querySelector<HTMLElement>("[data-tour='lab']");
+      phone?.scrollIntoView({ block: "start", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    });
+  }
+  const reportBlocked = reportCallAvailability.block === "no_worker_phone" || reportCallAvailability.block === "no_questions";
+
   function openSimulator() {
     setLaunch({ scenario: selected, now });
     setSimulatorOpen(true);
@@ -161,12 +184,12 @@ function DemoLab() {
     <div className="space-y-6">
       <header className="flex flex-col gap-1">
         <h1 className="text-[2rem] font-semibold leading-tight tracking-[-0.02em] text-espresso sm:text-[2.5rem]">{m.lab.title}</h1>
-        <p className="max-w-2xl text-sm leading-relaxed text-muted">
+        <SectionIntro className="mt-0" action={<TryIt label={baseMessages.app.guide.lab.try} onTry={playReportCall} disabled={reportBlocked} />}>
           {m.lab.subtitle}{" "}
-          <Link href={`${href("/app/settings")}#settings-plan`} className="inline-flex min-h-11 items-center font-semibold text-brown underline decoration-stone underline-offset-4 hover:decoration-brown">
+          <Link href={`${href("/app/settings")}#settings-plan`} className="inline-flex min-h-11 items-center font-semibold text-muted underline decoration-stone underline-offset-4 hover:text-espresso hover:decoration-espresso">
             {m.lab.comparePlans}
           </Link>
-        </p>
+        </SectionIntro>
       </header>
 
       <LabScenarioPicker plan={ws.settings.plan} selected={selected} sessionActive={sessionActive || Boolean(launch)} onSelect={(value) => lab.patch({ selected: value })} m={m} />
@@ -199,7 +222,7 @@ function DemoLab() {
           <p className="text-sm leading-relaxed text-info">{m.lab.languageNote(t(WORKER_LANGUAGES.find((item) => item.id === ws.settings.worker.language)?.label ?? { ar: "", en: "" }))}</p>
         ) : null}
         </div>
-        <div className="order-1 min-w-0 space-y-4 lg:order-none">
+        <div data-tour="lab" className="order-1 min-w-0 scroll-mt-24 space-y-4 lg:order-none">
           {simulatorOpen ? (
             <>
               <Suspense fallback={<div className="min-h-[390px] rounded-2xl border border-stone/70 bg-cream" role="status" aria-label={m.lab.phone.callReady} />}>

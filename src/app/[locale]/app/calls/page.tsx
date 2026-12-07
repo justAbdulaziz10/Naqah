@@ -23,6 +23,9 @@ import { cn } from "@/lib/cn";
 import { useIsAccount, useNow, useWorkspace } from "@/store/workspace";
 import { CALL_HISTORY_PAGE_DAYS, foldQuietDays, pageCallEntries } from "@/components/calls/paging";
 import { QuietDays } from "@/components/calls/QuietDays";
+import { SectionIntro, TryIt } from "@/components/guide/TryIt";
+import { spotlight, whenMarked } from "@/components/guide/spotlight";
+import { dayKey } from "@/domain";
 
 type CallFilter = "all" | CallGroup;
 
@@ -251,6 +254,20 @@ export default function CallsPage() {
           : m.app.calls2.outcomeConnected
     : null;
   const answer = lastCall && lastOutcome ? m.app.calls2.answer(fmt.relative(lastCall.at, now), lastOutcome, m.app.calls2.thisWeek(weekCount)) : null;
+  // «جرّبها»: the latest evening the worker never answered, with its three tries and nothing saved.
+  const missed = entries.find((entry) => entry.type === "chain" && entry.calls[0].kind === "worker_report_missed") ?? null;
+  const latestReportId = [...ws.reports].sort((a, b) => Date.parse(b.at) - Date.parse(a.at))[0]?.id ?? null;
+  function showMissed() {
+    if (!missed) {
+      if (latestReportId) setOpenReportId(latestReportId);
+      return;
+    }
+    const keys = [...new Set(entries.map((entry) => dayKey(new Date(entry.at))))];
+    const needed = keys.indexOf(dayKey(new Date(missed.at))) + 1;
+    setFilter("all");
+    setVisibleDayCount((count) => Math.max(count, needed));
+    whenMarked("data-try", ["missed-evening"], (element) => element && spotlight(element));
+  }
   const openReport = openReportId ? ws.reports.find((report) => report.id === openReportId) ?? null : null;
 
   function closeReport() {
@@ -280,12 +297,18 @@ export default function CallsPage() {
             ]}
           />
         ) : null}
-      />
+      >
+        {account ? null : (
+          <SectionIntro action={missed || latestReportId ? <TryIt label={missed ? m.app.guide.calls.try(worker) : m.app.guide.calls.tryReport} onTry={showMissed} /> : null}>
+            {m.app.guide.calls.intro}
+          </SectionIntro>
+        )}
+      </PageHeader>
 
       {ws.calls.length ? (
         <>
           {/* Plain, not boxed: a box here would read as a second control under the filter. */}
-          <CallActivity calls={ws.calls} now={now} className="px-1" />
+          <div data-tour="calls"><CallActivity calls={ws.calls} now={now} className="px-1" /></div>
 
           {days.length ? (
             <div className="space-y-7">
@@ -304,7 +327,7 @@ export default function CallsPage() {
                     <GroupLabel id={`calls-day-${block.key}`}>{fmt.date(block.entries[0].at)}</GroupLabel>
                     <Card className="naqah-stagger divide-y divide-stone/70 overflow-hidden">
                       {block.entries.map((entry, index) => (
-                        <div key={entry.id} style={{ "--i": index } as CSSProperties}>
+                        <div key={entry.id} data-try={entry.id === missed?.id ? "missed-evening" : undefined} style={{ "--i": index } as CSSProperties}>
                           {entry.type === "report"
                             ? <StoryRow story={entry} worker={worker} onOpen={() => entry.report && setOpenReportId(entry.report.id)} />
                             : <ChainRow ws={ws} chain={entry} worker={worker} />}

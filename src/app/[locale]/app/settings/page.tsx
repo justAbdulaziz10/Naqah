@@ -23,6 +23,9 @@ import { LogoutButton } from "@/components/auth/LogoutButton";
 import { PlanChoice } from "@/components/setup/onboarding/PlanChoice";
 import { RanchWeek } from "@/components/setup/onboarding/RanchWeek";
 import { nowFor } from "@/domain/clock";
+import { isCallTime } from "@/domain/schedule";
+import { SectionIntro, TryIt } from "@/components/guide/TryIt";
+import { spotlight } from "@/components/guide/spotlight";
 import { plannedQuestions, reportPlanHasContent } from "@/domain/rules";
 import { allWorkers } from "@/domain/workers";
 import { useI18n } from "@/i18n/client";
@@ -317,8 +320,11 @@ function useCurrentGroup(ids: string[], offset: number) {
 
 export default function SettingsPage() {
   const router = useRouter();
-  const { locale, m, href } = useI18n();
+  const { locale, m, href, fmt } = useI18n();
   const s = m.setup.settings;
+  // «جرّبها» moves the worker's call an hour later (and back), so the week above can be seen redrawing.
+  const [movedFrom, setMovedFrom] = useState<string | null>(null);
+  const weekRef = useRef<HTMLDivElement>(null);
   const ws = useWorkspaceStore((state) => state.workspace);
   const startDemo = useWorkspaceStore((state) => state.startDemo);
   const reset = useWorkspaceStore((state) => state.reset);
@@ -417,6 +423,21 @@ export default function SettingsPage() {
   const workers = allWorkers(ws.settings);
   const planLabel = m.common.plans[ws.settings.plan];
   const questionCount = String(plannedQuestions(ws).length);
+  const callTime = ws.settings.callSchedule?.time ?? "";
+  const clock = (time: string) => fmt.time(new Date(`2026-01-01T${time}:00+03:00`));
+  const laterTime = isCallTime(callTime) ? `${String((Number(callTime.slice(0, 2)) + 1) % 24).padStart(2, "0")}${callTime.slice(2)}` : null;
+  const tryTime = movedFrom && isCallTime(movedFrom) ? movedFrom : laterTime;
+  const g = m.app.guide.settings;
+  function moveCall() {
+    if (!tryTime) return;
+    setMovedFrom(movedFrom ? null : callTime);
+    section("call").onChange((current) => ({
+      ...current,
+      settings: { ...current.settings, callSchedule: { day: current.settings.callSchedule?.day ?? null, time: tryTime } },
+    }));
+    const week = weekRef.current?.firstElementChild;
+    if (week instanceof HTMLElement) spotlight(week, { focus: false });
+  }
 
   return (
     <div
@@ -449,7 +470,12 @@ export default function SettingsPage() {
       <div className="min-w-0 space-y-10 pb-8">
       <div className="mb-3!">
         <h1 className="text-[2rem] font-semibold leading-tight tracking-[-0.02em] text-espresso sm:text-[2.5rem] rtl:tracking-normal">{s.title}</h1>
-        <p className="mt-1.5 text-[1.0625rem] text-muted">{s.lead}</p>
+        {account ? <p className="mt-1.5 text-[1.0625rem] text-muted">{s.lead}</p> : (
+          <SectionIntro action={tryTime ? <TryIt label={movedFrom ? g.undo(clock(tryTime)) : g.try(ws.settings.worker.name.trim() || m.app.overview.unnamedWorker, clock(tryTime))} onTry={moveCall} /> : null}>
+            {g.intro}
+          </SectionIntro>
+        )}
+        {movedFrom ? <p role="status" className="sr-only">{g.moved(clock(callTime))}</p> : null}
       </div>
       <div ref={navRef} className="sticky z-20 !mt-4 -mx-4 border-b border-stone/60 bg-ivory sm:-mx-6 lg:hidden" style={{ top: headerHeight }}>
         {/* One row: it scrolls sideways, snaps to a tab, fades at the edge that still has tabs, and keeps the current tab in view. */}
@@ -495,7 +521,7 @@ export default function SettingsPage() {
       <div id="settings-report-call" className={cn(anchor, "space-y-6")}>
         <SettingsDemoDraft {...fields("call")} sample={() => callSample}>
         {(draft, controls, preview) => <>
-        <RanchWeek ws={draft.ws} />
+        <div ref={weekRef}><RanchWeek ws={draft.ws} /></div>
         <SettingsSection title={m.setup.call.title} actions={controls}>
           <Card>
             <CardBody className="space-y-10 pt-5">

@@ -1,6 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { CamelSheet } from "@/components/dashboard/CamelSheet";
+import { ReportSheet } from "@/components/dashboard/ReportSheet";
+import { SectionIntro, TryIt } from "@/components/guide/TryIt";
 import { EmergencyStrip } from "@/components/dashboard/EmergencyStrip";
 import { EstateCalls, NextCallsLine } from "@/components/dashboard/EstateCalls";
 import { EstateHeader, type EstateTone } from "@/components/dashboard/EstateHeader";
@@ -36,6 +41,9 @@ export default function OverviewPage() {
   // In a real account, don't promise a scheduled call the deployment won't place.
   const scheduledCalls = useScheduledCallsOn();
   const scheduledOff = account && scheduledCalls === false;
+  const router = useRouter();
+  // «جرّبها»: the camel the answer is about opens in place; without one, the latest report does.
+  const [trying, setTrying] = useState<"camel" | "report" | null>(null);
   if (!ws) return null;
 
   const reportAt = lastReportAt(ws) ?? ws.lastUpdateAt;
@@ -79,6 +87,8 @@ export default function OverviewPage() {
                 : latestReportIsOld(ws, now, reportAt)
                   ? o.answerCalmOld(worker)
                   : partial ? o.answerPartial(worker) : o.answerCalm(worker);
+  const tryCamel = top?.camel ?? ws.camels.find((camel) => camel.health === "sick" || camel.health === "watch") ?? null;
+  const g = m.app.guide.overview;
   const more = concerns > 1 ? o.moreBelow(concerns - 1) : null;
   const provenance = reportAt ? (
     <>
@@ -111,6 +121,15 @@ export default function OverviewPage() {
     <div className="naqah-page space-y-5 pb-8">
       <EstateHeader name={estateName} answer={answer} tone={tone} provenance={provenance} call={<CallBar ws={ws} worker={worker} now={now} />} rhythm={rhythm} next={nextBlock} summary={summary} />
 
+      {account ? null : (
+        <SectionIntro
+          className="-mt-1"
+          action={tryCamel || latestReport ? <TryIt label={tryCamel ? g.try(tryCamel.name) : g.tryReport} onTry={() => setTrying(tryCamel ? "camel" : "report")} /> : null}
+        >
+          {g.intro(worker)}
+        </SectionIntro>
+      )}
+
       <CallSetupStatus ws={ws} />
 
       <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
@@ -127,6 +146,16 @@ export default function OverviewPage() {
           <HerdField ws={ws} worker={worker} />
         </div>
       </div>
+
+      {trying === "camel" && tryCamel ? (
+        <CamelSheet
+          ws={ws}
+          camel={tryCamel}
+          onClose={() => setTrying(null)}
+          onEdit={() => router.push(`${href("/app/herd")}#camel-${tryCamel.id}`)}
+        />
+      ) : null}
+      {trying === "report" && latestReport ? <ReportSheet ws={ws} report={latestReport} worker={worker} onClose={() => setTrying(null)} /> : null}
 
       <EmergencyStrip ws={ws} worker={worker} allowance={null} />
 

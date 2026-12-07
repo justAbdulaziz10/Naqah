@@ -5,6 +5,8 @@ import { MagnifyingGlass, Plus } from "@phosphor-icons/react";
 import { CamelEditorSheet, type CamelFormValues } from "@/components/dashboard/CamelEditorSheet";
 import { CamelRow } from "@/components/dashboard/CamelRow";
 import { CamelSheet } from "@/components/dashboard/CamelSheet";
+import { camelNews } from "@/components/dashboard/camelNews";
+import { SectionIntro, TryIt } from "@/components/guide/TryIt";
 import { EmptyState } from "@/components/dashboard/DashboardPrimitives";
 import { HerdCountFact } from "@/components/dashboard/HerdCountFact";
 import { GroupLabel, PageHeader } from "@/components/dashboard/PageHeader";
@@ -18,7 +20,7 @@ import { uid } from "@/domain/id";
 import type { Camel } from "@/domain";
 import { useI18n } from "@/i18n/client";
 import { cn } from "@/lib/cn";
-import { useNow, useWorkspace, useWorkspaceStore } from "@/store/workspace";
+import { useIsAccount, useNow, useWorkspace, useWorkspaceStore } from "@/store/workspace";
 
 type Group = "attention" | "unknown" | "healthy";
 const GROUPS: Group[] = ["attention", "unknown", "healthy"];
@@ -45,6 +47,7 @@ export default function HerdPage() {
   const [removing, setRemoving] = useState<Camel | null>(null);
   const addButtonRef = useRef<HTMLButtonElement>(null);
   const linkedCamelId = useHashTarget("camel-", Boolean(ws));
+  const account = useIsAccount();
 
   // A link to one camel (from the Overview) opens its sheet once; closing it clears the link.
   const [seenLink, setSeenLink] = useState<string | null>(null);
@@ -201,6 +204,13 @@ export default function HerdPage() {
     );
   })();
 
+  // «جرّبها» opens the camel with the most to tell: the one the reports mention most (Mozna's illness and recovery
+  // in the sample). Ties go to the camel that needs attention now.
+  const storyCamel = [...attention, ...camels].reduce<{ camel: Camel | null; count: number }>((best, camel) => {
+    const count = camelNews(ws, camel).length;
+    return count > best.count ? { camel, count } : best;
+  }, { camel: attention[0] ?? camels[0] ?? null, count: 0 }).camel;
+
   return (
     <div className="naqah-page space-y-8 pb-8">
       <PageHeader
@@ -212,10 +222,16 @@ export default function HerdPage() {
             {h.addCamel}
           </Button>
         )}
-      />
+      >
+        {account ? null : (
+          <SectionIntro action={storyCamel ? <TryIt label={m.app.guide.herd.try(storyCamel.name)} onTry={() => setViewingId(storyCamel.id)} /> : null}>
+            {m.app.guide.herd.intro(worker)}
+          </SectionIntro>
+        )}
+      </PageHeader>
 
       {camels.length || herdCount ? (
-        <Card className="px-5 py-6 sm:px-7">
+        <Card data-tour="herd" className="px-5 py-6 sm:px-7">
           <HerdCountFact ws={ws} worker={worker} />
           {marks ? (
             <HerdMarks camels={camels} herdCount={herdCount} activeId={viewingId} onOpen={setViewingId} legend="unnamed" className="mt-6" />
