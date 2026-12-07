@@ -3,7 +3,7 @@
 import { Check } from "@phosphor-icons/react";
 import Image from "next/image";
 import { Logo } from "@/components/brand/Logo";
-import { useCallSentence } from "@/components/schedule/ReportCallSection";
+import { useCallSentence } from "@/components/schedule/useCallSentence";
 import { LANDING_PHOTOS } from "@/components/landing/photos";
 import type { Workspace } from "@/domain/types";
 import { useI18n } from "@/i18n/client";

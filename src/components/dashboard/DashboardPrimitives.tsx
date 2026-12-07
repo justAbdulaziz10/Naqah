@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { CamelMark } from "@/components/brand/CamelMark";
-import { CERTAINTY_LABELS, HEALTH_LABELS, RESOURCE_LABELS, levelLabel } from "@/domain";
-import type { CallOutcome, Certainty, HealthStatus, Level, ResourceKind } from "@/domain";
+import { CERTAINTY_LABELS, HEALTH_LABELS, RESOURCE_LABELS, levelLabel } from "@/domain/catalog";
+import type { CallOutcome, Certainty, HealthStatus, Level, ResourceKind } from "@/domain/types";
 import { useI18n } from "@/i18n/client";
 
 const healthText: Record<HealthStatus, string> = {

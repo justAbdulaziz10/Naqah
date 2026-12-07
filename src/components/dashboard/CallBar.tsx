@@ -1,6 +1,7 @@
 "use client";
 
 import { Phone, PhoneOutgoing } from "@phosphor-icons/react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { ACCOUNT_DATA } from "@/components/entry/paths";
 import { formatSaudiMobile } from "@/components/setup/phone";
@@ -8,7 +9,7 @@ import type { Workspace } from "@/domain";
 import { useI18n } from "@/i18n/client";
 import { useLabCall } from "@/components/lab/labStore";
 import { useIsAccount } from "@/store/workspace";
-import { ReportCallNow } from "./ReportCallNow";
+const ReportCallNow = dynamic(() => import("./ReportCallNow").then((module) => module.ReportCallNow), { loading: () => null });
 
 const simClass = "inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-full naqah-dusk-cta px-3 text-[0.8125rem] sm:px-5 sm:text-sm font-semibold transition active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d8ad6c]";
 const realClass = "inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-full border border-cream/40 px-3 text-[0.8125rem] sm:px-5 sm:text-sm font-semibold text-cream transition hover:border-cream focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cream";

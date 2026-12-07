@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { plannedQuestions, type Workspace } from "@/domain";
+import { plannedQuestions } from "@/domain/rules";
+import type { Workspace } from "@/domain/types";
 import { useI18n } from "@/i18n/client";
 import { Step } from "./EstateMatters";
 

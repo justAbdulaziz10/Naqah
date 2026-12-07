@@ -21,6 +21,7 @@ export function LocaleSwitcher({ className, tone = "dark" }: { className?: strin
   return (
     <Link
       href={href}
+      prefetch={false}
       lang={target}
       aria-label={m.common.switchLanguageLabel}
       onClick={() => {

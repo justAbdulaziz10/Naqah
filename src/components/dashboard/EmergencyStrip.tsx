@@ -4,8 +4,8 @@ import { CaretDown } from "@phosphor-icons/react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { MessageWorkerLink } from "@/components/integrations/WhatsAppActions";
-import { EMERGENCY_LABELS } from "@/domain";
-import type { Workspace } from "@/domain";
+import { EMERGENCY_LABELS } from "@/domain/catalog";
+import type { Workspace } from "@/domain/types";
 import { useI18n } from "@/i18n/client";
 
 /**

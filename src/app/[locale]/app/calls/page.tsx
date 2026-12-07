@@ -10,7 +10,7 @@ import { useHashTarget } from "@/components/dashboard/useHashTarget";
 import { CALL_ATTEMPTS } from "@/components/dashboard/callStatus";
 import { callKindLabel } from "@/components/dashboard/callLabels";
 import { AttemptDots, type AttemptMark } from "@/components/visuals/AttemptDots";
-import { useCallSentence } from "@/components/schedule/ReportCallSection";
+import { useCallSentence } from "@/components/schedule/useCallSentence";
 import { useScheduledCallsOn } from "@/components/schedule/useScheduledCalls";
 import { CallActivity } from "@/components/visuals/CallActivity";
 import { ReportFlow, type FlowStep } from "@/components/visuals/ReportFlow";

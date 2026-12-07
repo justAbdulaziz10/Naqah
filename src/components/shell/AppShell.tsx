@@ -24,7 +24,7 @@ import { EventNotifier } from "@/components/pwa/EventNotifier";
 import { Logo } from "@/components/brand/Logo";
 import { hasOwnSetupData } from "@/components/setup/draft";
 import { Button, ButtonLink, ConfirmDialog, Toaster } from "@/components/ui";
-import { openTaskTickets } from "@/domain";
+import { openTaskTickets } from "@/domain/rules";
 import { useI18n } from "@/i18n/client";
 import { cn } from "@/lib/cn";
 import { useIsAccount, useNow, useWorkspaceStore } from "@/store/workspace";
@@ -127,7 +127,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className="px-2">
           <Logo locale={locale} href={href("/")} />
           <p className="mt-5 truncate font-semibold text-espresso">{ws.settings.farm.name.trim() || m.app.overview.estateFallback}</p>
-          <Link href={`${href("/app/settings")}#settings-plan`} className="-mx-1 inline-flex min-h-11 items-center rounded-lg px-1 text-sm text-muted underline-offset-4 hover:text-espresso hover:underline">
+          <Link href={`${href("/app/settings")}#settings-plan`} prefetch={false} className="-mx-1 inline-flex min-h-11 items-center rounded-lg px-1 text-sm text-muted underline-offset-4 hover:text-espresso hover:underline">
             {m.common.plans[ws.settings.plan]}
           </Link>
         </div>
@@ -138,6 +138,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <Link
                 key={item.key}
                 href={href(item.path)}
+                prefetch={false}
                 aria-current={active ? "page" : undefined}
                 className={cn(
                   "naqah-press relative flex h-11 items-center gap-3 rounded-xl px-3 text-[0.95rem] transition-colors duration-[var(--duration-micro)]",
@@ -213,6 +214,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <div className="border-t border-stone/70 pt-3">
               <Link
                 href={`${href("/app/settings")}#settings-ranch`}
+                prefetch={false}
                 className="-mx-1 flex min-h-11 items-center truncate rounded-lg px-1 text-sm font-semibold text-espresso underline-offset-4 hover:underline"
               >
                 {ws.settings.owner.name}
@@ -250,6 +252,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               ) : null}
               <Link
                 href={href("/app/settings")}
+                prefetch={false}
                 aria-label={m.common.nav.settings}
                 className="inline-flex size-11 items-center justify-center rounded-full hover:bg-espresso/5"
               >
@@ -275,6 +278,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <Link
                 key={item.key}
                 href={href(item.path)}
+                prefetch={false}
                 aria-current={active ? "page" : undefined}
                 className={cn(
                   "naqah-press relative flex h-[3.75rem] flex-col items-center justify-center gap-1 text-[0.72rem] transition-colors duration-[var(--duration-micro)] focus-visible:-outline-offset-2 focus-visible:rounded-lg",

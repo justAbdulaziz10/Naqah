@@ -1,7 +1,7 @@
 "use client";
 
 import { WEEKDAY_LABELS } from "@/domain/catalog";
-import { isCallTime, isCompleteCallSchedule, nextScheduledCall, upcomingReportCall } from "@/domain/schedule";
+import { isCallTime, isCompleteCallSchedule, nextScheduledCall } from "@/domain/schedule";
 import type { CallSchedule, Weekday, Workspace } from "@/domain/types";
 import { useI18n } from "@/i18n/client";
 import { cn } from "@/lib/cn";
@@ -10,6 +10,7 @@ import { ownerCallsBeforeWorker } from "@/components/dashboard/callStatus";
 import { StepField, StepInput, StepSelect } from "@/components/setup/onboarding/WizardParts";
 import { WeekStrip } from "@/components/visuals/WeekStrip";
 import type { SetupFieldsProps } from "@/components/setup/types";
+import { useCallSentence } from "./useCallSentence";
 
 export { upcomingReportCall } from "@/domain/schedule";
 
@@ -26,21 +27,6 @@ function useTimeHint(time: string | undefined) {
  * The scheduled report call in one plain sentence, e.g. "NAQAH will call Ahmed every Thursday at 5:00 PM."
  * null while the schedule is unfinished. Used by setup, Settings and the dashboard.
  */
-export function useCallSentence(ws: Workspace | null): { sentence: string; next: Date; worker: string; when: string } | null {
-  const { m, t, fmt, locale } = useI18n();
-  const now = useNow();
-  if (!ws) return null;
-  const { plan, worker, callSchedule } = ws.settings;
-  const next = upcomingReportCall(ws, now);
-  if (!next || !callSchedule) return null;
-  const name = worker.name.trim() || m.setup.call.workerFallback;
-  const time = fmt.time(next);
-  const sentence = plan === "basic" && callSchedule.day !== null
-    ? m.setup.call.sentenceWeekly(name, t(WEEKDAY_LABELS[callSchedule.day]), time)
-    : m.setup.call.sentenceDaily(name, time);
-  return { sentence, next, worker: name, when: `${fmt.date(next)}${locale === "ar" ? "، " : ", "}${fmt.relative(next, now)}` };
-}
-
 /** The owner's own call in one plain sentence. null while that schedule is unfinished. */
 export function useOwnerCallSentence(ws: Workspace | null): string | null {
   const { m, t, fmt } = useI18n();
