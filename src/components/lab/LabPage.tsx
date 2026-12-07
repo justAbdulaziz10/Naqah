@@ -3,6 +3,7 @@
 import { lazy, Suspense, useCallback, useMemo, useState } from "react";
 import Link from "next/link";
 import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
 import {
   WORKER_LANGUAGES,
   advanceClock,
@@ -129,6 +130,7 @@ function DemoLab() {
 
   const selectedAvailability = availabilityCopy(selected, ws, now, availability, fmt, m);
   const reportCallAvailability = availability.reportCall;
+  const canJumpToCall = selected === "report_call" && Boolean(reportCallAvailability.next) && !reportCallAvailability.due;
   const workerLanguageNotice = !isLiveCallLanguage(ws.settings.worker.language);
   const sessionActive = Boolean(session && !session.done);
 
@@ -199,18 +201,25 @@ function DemoLab() {
         </div>
         <div className="order-1 min-w-0 space-y-4 lg:order-none">
           {simulatorOpen ? (
-            <Suspense fallback={<div className="min-h-[390px] rounded-2xl border border-stone/70 bg-cream" role="status" aria-label={m.lab.phone.callReady} />}>
-              <LabSimulator
-                ws={ws}
-                now={now}
-                m={m}
-                locale={locale}
-                t={t}
-                blockedReason={selectedAvailability.enabled ? null : selectedAvailability.text}
-                launch={launch}
-                onLaunchHandled={clearLaunch}
-              />
-            </Suspense>
+            <>
+              <Suspense fallback={<div className="min-h-[390px] rounded-2xl border border-stone/70 bg-cream" role="status" aria-label={m.lab.phone.callReady} />}>
+                <LabSimulator
+                  ws={ws}
+                  now={now}
+                  m={m}
+                  locale={locale}
+                  t={t}
+                  blockedReason={selectedAvailability.enabled ? null : selectedAvailability.text}
+                  launch={launch}
+                  onLaunchHandled={clearLaunch}
+                />
+              </Suspense>
+              {canJumpToCall ? (
+                <Button variant="secondary" size="sm" onClick={jumpToCall} className="min-h-11">
+                  {m.lab.availability.jumpToCall}
+                </Button>
+              ) : null}
+            </>
           ) : (
             <>
               <LabCallPreview selected={selected} ws={ws} m={m} availability={selectedAvailability} onStart={openSimulator} onJump={selectedAvailability.jump ? jumpToCall : undefined} />

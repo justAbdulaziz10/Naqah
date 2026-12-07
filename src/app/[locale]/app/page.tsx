@@ -99,7 +99,7 @@ export default function OverviewPage() {
     />
   );
   // The phone's first screen says the next calls in one line; the full week opens under it.
-  const summary = next ? <NextCallsLine ws={ws} now={now} worker={worker} nextWorker={next} workerStatus={workerStatus} /> : null;
+  const summary = next ? <NextCallsLine ws={ws} now={now} worker={worker} nextWorker={next} workerStatus={workerStatus} scheduledOff={scheduledOff} /> : null;
 
   const slots = reportRhythm(ws, now, ws.settings.plan === "basic" ? 6 : 7, 3);
   const showStrip = Boolean(next) || slots.some((slot) => slot.state === "saved" || slot.state === "missed");

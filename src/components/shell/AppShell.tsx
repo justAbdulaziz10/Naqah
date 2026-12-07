@@ -229,16 +229,21 @@ export function AppShell({ children }: { children: ReactNode }) {
         {/* Top bar */}
         <header className="sticky top-0 z-30 bg-ivory">
           {/* Phones only: on desktop the sidebar names the product and the estate. The dusk bar runs under the notch. */}
-          <div className={cn("naqah-dusk naqah-dusk-ui box-content flex h-14 items-center px-3 pt-[env(safe-area-inset-top)] sm:px-6 lg:hidden", voiceLab && testCall ? "gap-1" : "gap-3")}>
+          <div className={cn("naqah-dusk naqah-dusk-ui box-content flex h-14 items-center px-3 pt-[env(safe-area-inset-top)] sm:px-6 lg:hidden", voiceLab && testCall ? "gap-1" : "gap-1 sm:gap-3")}>
             <Logo locale={locale} href={href("/")} className="min-h-11" />
             {/* Phones: "demo" is said once, here, so no second bar sits under the header. */}
             {account ? null : (
-              <span role="note" className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-xs font-semibold text-brown">
+              <span role="note" className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-xs font-semibold text-brown sm:hidden">
                 <Flask size={14} className="shrink-0" aria-hidden />
                 <span>{m.common.demo.label}</span>
               </span>
             )}
             <div className={cn("ms-auto flex items-center", !(voiceLab && testCall) && "gap-1")}>
+              {!account && !isActive("/app/lab") && !isActive("/app") ? (
+                <Link href={href("/app/lab")} prefetch={false} aria-label={m.common.demo.simulateCall} title={m.common.demo.simulateCall} className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-brown hover:bg-espresso/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brown sm:hidden">
+                  <PhoneOutgoing size={16} aria-hidden />
+                </Link>
+              ) : null}
               <LocaleSwitcher />
               {voiceLab ? (
                 <Link href={href("/app/voice-lab")} prefetch={false} aria-label={m.voiceLab.nav} className="inline-flex size-11 items-center justify-center rounded-full hover:bg-espresso/5">
@@ -260,7 +265,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               </Link>
             </div>
           </div>
-          {account ? null : <DemoNotice />}
+          {account ? null : <DemoNotice showSimulate={!isActive("/app/lab") && !isActive("/app")} labHref={href("/app/lab")} />}
         </header>
 
         <main id="main" tabIndex={-1} className="mx-auto w-full max-w-6xl flex-1 px-5 pb-[calc(6.5rem+env(safe-area-inset-bottom))] pt-5 focus:outline-none sm:px-6 lg:px-10 lg:pb-12 lg:pt-8">{children}</main>
@@ -305,21 +310,26 @@ export function AppShell({ children }: { children: ReactNode }) {
 /**
  * Every record in this browser workspace is simulated (sample farm or Call Lab runs); real
  * calls don't reach it yet. One bar, identical on every dashboard page, so no one mistakes it for
- * live data. Simulating a call is not a header action: it lives in the Overview call row and the
- * Call Lab. On phones the header row carries the chip instead (see above), so this bar is desktop only.
+ * live data. The Call Lab remains reachable on narrow screens and from the bar on wider screens.
  */
-function DemoNotice() {
+function DemoNotice({ showSimulate, labHref }: { showSimulate: boolean; labHref: string }) {
   const { m } = useI18n();
   return (
-    <div role="note" className="hidden bg-cream lg:block">
-      <div className="mx-auto flex min-h-11 max-w-6xl items-center gap-2 px-10 text-sm">
+    <div role="note" className="hidden bg-cream sm:block">
+      <div className="mx-auto flex min-h-11 max-w-6xl items-center gap-2 px-4 text-sm sm:px-6 lg:px-10">
         <Flask size={16} className="shrink-0 text-brown" aria-hidden />
         <span className="shrink-0 font-semibold text-brown">{m.common.demo.label}</span>
         <span aria-hidden className="text-muted">·</span>
         <span className="min-w-0 truncate text-muted xl:hidden">{m.common.demo.noticeShort}</span>
         <span className="hidden min-w-0 truncate text-muted xl:inline">{m.common.demo.notice}</span>
-        <div className="ms-auto shrink-0">
+        <div className="ms-auto flex shrink-0 items-center gap-1">
           <DemoClock />
+          {showSimulate ? (
+            <Link href={labHref} prefetch={false} className="inline-flex min-h-11 items-center gap-1 whitespace-nowrap font-semibold text-brown underline decoration-stone underline-offset-4 hover:decoration-brown focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brown">
+              {m.common.demo.simulateCall}
+              <PhoneOutgoing size={14} aria-hidden />
+            </Link>
+          ) : null}
         </div>
       </div>
     </div>

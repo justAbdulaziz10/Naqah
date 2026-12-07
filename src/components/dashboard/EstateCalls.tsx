@@ -129,15 +129,18 @@ export function EstateCalls({ ws, now, worker, hasReport, scheduledOff, nextWork
  * the time. A live attempt (ringing, retry) replaces the worker's line, so it never promises a call
  * that is already under way.
  */
-export function NextCallsLine({ ws, now, worker, nextWorker, workerStatus }: {
+export function NextCallsLine({ ws, now, worker, nextWorker, workerStatus, scheduledOff }: {
   ws: Workspace;
   now: Date;
   worker: string;
   nextWorker: Date | null;
   workerStatus: WorkerCallStatus | null;
+  scheduledOff: boolean;
 }) {
   const { m, fmt } = useI18n();
   const c = m.app.overview.compact;
+  const d = m.setup.dashboard;
+  const o = m.app.overview;
   const nextOwner = nextOwnerCall(ws, now);
   const live = workerLine(workerStatus, worker, m, fmt);
   const at = (date: Date) => (
@@ -147,15 +150,16 @@ export function NextCallsLine({ ws, now, worker, nextWorker, workerStatus }: {
   );
   if (live) return <span className="naqah-name font-medium text-cream">{live}</span>;
   if (!nextWorker) return <span className="font-medium text-cream">{m.app.overview.noCallTimeYet}</span>;
-  const line = (who: string, date: Date) => (
+  const line = (who: string, date: Date, planned = false) => (
     <span className="block text-pretty">
-      <span className="naqah-name text-cream/70">{who} · </span>
+      <span className="naqah-name text-cream/70">{planned ? <>{d.plannedCall} · {who}</> : who} · </span>
       <span className="naqah-name font-semibold text-cream">{at(date)}</span>
+      {planned ? <span className="block text-sm font-normal text-cream/70">{o.callingInactive}</span> : null}
     </span>
   );
   return (
     <>
-      {line(worker, nextWorker)}
+      {line(worker, nextWorker, scheduledOff)}
       {nextOwner ? line(c.you, nextOwner) : null}
     </>
   );
