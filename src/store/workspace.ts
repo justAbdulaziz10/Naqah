@@ -175,7 +175,7 @@ export const useWorkspaceStore = create<WorkspaceState>()(
         accountLink.edited();
       },
       startDemo: (locale, plan = "ultimate") => {
-        if (!accountLink.active) set({ workspace: createDemoWorkspace(locale, plan) });
+        if (!accountLink.active) set({ workspace: createDemoWorkspace(locale, plan, new Date(), { livedIn: true }) });
       },
       startOnboarding: (plan) => {
         if (!accountLink.active) set({ workspace: createEmptyWorkspace(plan) });
