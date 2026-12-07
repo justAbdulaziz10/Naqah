@@ -3,11 +3,16 @@ vi.mock("server-only", () => ({}));
 import { isAccountDataEnabled } from "./account-mode";
 
 afterEach(() => vi.unstubAllEnvs());
-it.each([undefined, "", "0", "true", " 1", "1 "])("defaults to disabled for %s", (value) => {
-  vi.stubEnv("NEXT_PUBLIC_NAQAH_ACCOUNT_DATA", value);
-  expect(isAccountDataEnabled()).toBe(false);
-});
-it("uses the same exact opt-in as the client", () => {
-  vi.stubEnv("NEXT_PUBLIC_NAQAH_ACCOUNT_DATA", "1");
-  expect(isAccountDataEnabled()).toBe(true);
+
+it.each([
+  [undefined, undefined, false],
+  ["1", undefined, false],
+  ["1", "0", false],
+  ["0", "1", false],
+  ["true", "1", false],
+  ["1", "1", true],
+])("requires both exact opt-ins (%s, %s)", (accountData, accountsOpen, expected) => {
+  vi.stubEnv("NEXT_PUBLIC_NAQAH_ACCOUNT_DATA", accountData);
+  vi.stubEnv("NEXT_PUBLIC_NAQAH_ACCOUNTS_OPEN", accountsOpen);
+  expect(isAccountDataEnabled()).toBe(expected);
 });

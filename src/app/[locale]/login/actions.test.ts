@@ -9,11 +9,19 @@ import { resetOtpLimits } from '@/lib/supabase/otp-limit';
 
 describe('sending the owner code', () => {
   beforeEach(() => {
+    vi.stubEnv('NEXT_PUBLIC_NAQAH_ACCOUNT_DATA', '1');
+    vi.stubEnv('NEXT_PUBLIC_NAQAH_ACCOUNTS_OPEN', '1');
     vi.clearAllMocks();
     resetOtpLimits();
     mock.ip = '203.0.113.1';
     mock.create.mockResolvedValue({ auth: { signInWithOtp: mock.signInWithOtp } });
     mock.signInWithOtp.mockResolvedValue({ error: null });
+  });
+  it('refuses to send a code when only the account data integration is enabled', async () => {
+    vi.stubEnv('NEXT_PUBLIC_NAQAH_ACCOUNTS_OPEN', '0');
+    expect(await sendOwnerOtp({ phone: '0501234567' })).toEqual({ issue: 'unavailable' });
+    expect(mock.create).not.toHaveBeenCalled();
+    expect(mock.signInWithOtp).not.toHaveBeenCalled();
   });
   it('validates on the server and sends E.164 with the CAPTCHA token', async () => {
     expect(await sendOwnerOtp({ phone: '966501234567', captchaToken: 'test-only' })).toEqual({ issue: null });
@@ -74,6 +82,8 @@ describe('sending the owner code', () => {
 
 describe('logout action', () => {
   beforeEach(() => {
+    vi.stubEnv('NEXT_PUBLIC_NAQAH_ACCOUNT_DATA', '1');
+    vi.stubEnv('NEXT_PUBLIC_NAQAH_ACCOUNTS_OPEN', '1');
     vi.clearAllMocks();
     mock.create.mockResolvedValue({ auth: { signOut: mock.signOut } });
     mock.signOut.mockResolvedValue({ error: null });

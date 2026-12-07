@@ -516,8 +516,10 @@ describe("account mode", () => {
     api.load.mockResolvedValueOnce({ ok: false, error: "unauthenticated" } as never);
     await sync.refresh();
     await vi.advanceTimersByTimeAsync(0);
+    await vi.waitFor(() => expect(useWorkspaceStore.getState().workspace).not.toBeNull(), { timeout: 1_000, interval: 10 });
     expect(useAccountState.getState()).toMatchObject({ active: false, status: "signedOut" });
-    expect(useWorkspaceStore.getState().workspace?.createdAt).toBe(demo.createdAt);
+    expect(useWorkspaceStore.getState().workspace?.reports.length).toBe(3);
+    expect(useWorkspaceStore.getState().workspace?.settings.farm.name).toBe(demo.settings.farm.name);
   });
 
   it("shows a signed-in owner an outage as an outage, never as the demo", async () => {

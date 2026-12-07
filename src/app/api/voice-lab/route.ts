@@ -11,6 +11,7 @@ import { farmReady, sampleLabWorkspace } from "@/server/voice-lab/workspace";
 import { MAX_JSON_BODY_BYTES, readBoundedJson } from "@/lib/http/body";
 import { hasSameOrigin } from "@/lib/http/origin";
 import type { VoiceLabErrorCode, VoiceLabFailureResponse, VoiceLabSuccessBody, VoiceLabSuccessResponse } from "@/server/voice-lab/api";
+import { isAccountDataEnabled } from "@/server/farm/account-mode";
 
 const NO_STORE = { "Cache-Control": "no-store" };
 const MAX_SDP = 64 * 1024;
@@ -43,6 +44,7 @@ async function workspaceFor(ownerId: string, source: LabSource | null, locale: L
 }
 
 export async function POST(request: Request): Promise<Response> {
+  if (!isAccountDataEnabled()) return fail("unavailable", 404);
   if (!voiceLabEnabled()) return fail("unavailable", 404);
   if (!hasSameOrigin(request)) return fail("forbidden", 403);
 

@@ -5,13 +5,18 @@ import { getMessages } from '@/i18n/messages';
 
 const state = vi.hoisted(() => ({ locale: 'en' as 'en' | 'ar', getOwner: vi.fn() }));
 vi.mock('@/lib/supabase/server', () => ({ getOwner: state.getOwner }));
+vi.mock('server-only', () => ({}));
 vi.mock('@/lib/supabase/client', () => ({ createClient: () => null }));
 vi.mock('@/i18n/client', () => ({ useI18n: () => ({ locale: state.locale, m: getMessages(state.locale), href: (path: string) => `/${state.locale}${path}` }) }));
 vi.mock('./LogoutButton', () => ({ LogoutButton: () => createElement('button', {}, getMessages(state.locale).auth.logout) }));
 import { AuthNavigation, ValidatedNavigation } from './AuthNavigation';
 import { AuthNavigationClient, AuthNavigationLoading, type AuthNavigationStyle } from './AuthNavigationClient';
 
-beforeEach(() => { state.getOwner.mockReset(); });
+beforeEach(() => {
+  vi.stubEnv('NEXT_PUBLIC_NAQAH_ACCOUNT_DATA', '1');
+  vi.stubEnv('NEXT_PUBLIC_NAQAH_ACCOUNTS_OPEN', '1');
+  state.getOwner.mockReset();
+});
 describe('navigation authentication (server identity and rendered controls, mocked Auth)', () => {
   it('uses the accessible placeholder for the unresolved server stream too', () => {
     const boundary = AuthNavigation({ appearance: 'mobile' });

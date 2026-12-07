@@ -46,7 +46,7 @@ export function AccountBoundary({ area, children }: { area: "app" | "start"; chi
       : !setupComplete ? "/start" : null; // LabPage sends account owners away unless the server allows test calls.
 
   useEffect(() => {
-    if (process.env.NEXT_PUBLIC_NAQAH_ACCOUNT_DATA !== "1") return;
+    if (!ACCOUNT_DATA) return;
     const stop = watchAccountAuth();
     void accountSync.open();
     return stop;

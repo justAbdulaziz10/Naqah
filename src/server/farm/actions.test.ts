@@ -16,6 +16,7 @@ describe("owner actions", () => {
   const addCamelRepo = vi.fn();
   beforeEach(() => {
     vi.stubEnv("NEXT_PUBLIC_NAQAH_ACCOUNT_DATA", "1");
+    vi.stubEnv("NEXT_PUBLIC_NAQAH_ACCOUNTS_OPEN", "1");
     vi.clearAllMocks();
     mock.getOwner.mockResolvedValue({ user: { id: "owner" }, unavailable: false });
     mock.client.mockResolvedValue({ session: true });
@@ -25,6 +26,7 @@ describe("owner actions", () => {
   afterEach(() => vi.unstubAllEnvs());
   it.each([undefined, "", "0", "true"])("gates every independently callable owner action with flag %s", async (flag) => {
     vi.stubEnv("NEXT_PUBLIC_NAQAH_ACCOUNT_DATA", flag);
+    vi.stubEnv("NEXT_PUBLIC_NAQAH_ACCOUNTS_OPEN", "1");
     for (const action of Object.values(actions)) {
       const invoke = action as (...args: unknown[]) => Promise<unknown>;
       expect(await invoke({}, {})).toEqual({ ok: false, error: "unavailable" });
@@ -35,6 +37,7 @@ describe("owner actions", () => {
   });
   it.each([undefined, "", "0", "true"])("gates retryUndelivered with a well-formed id and flag %s", async (flag) => {
     vi.stubEnv("NEXT_PUBLIC_NAQAH_ACCOUNT_DATA", flag);
+    vi.stubEnv("NEXT_PUBLIC_NAQAH_ACCOUNTS_OPEN", "1");
     expect(await actions.retryUndelivered("11111111-1111-4111-8111-111111111111")).toEqual({ ok: false, error: "unavailable" });
     expect(mock.getOwner).not.toHaveBeenCalled();
     expect(mock.client).not.toHaveBeenCalled();

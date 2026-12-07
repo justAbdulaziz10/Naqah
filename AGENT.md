@@ -12,8 +12,9 @@ present does not mean the live project has been migrated or activated.
 - Branch `design/landing-night` (PR #30, the one redesign PR, not merged) carries the night landing, the dusk owner
   app, Premium v2, the reliable-calls work, the launch docs (README, LICENSE, `docs/design/premium-v2.md`, team notes
   in `docs/internal/`) and the go-live troubleshooting steps. None of it is on `origin/main` or in production yet.
-- Production is https://naqah.vercel.app: demo only. Calling, account mode and the Voice Lab are off unless their
-  flags are set there.
+- Production is https://naqah.vercel.app: demo only. Calling and the Voice Lab are off unless their flags are set.
+  Account data may remain configured, but `NEXT_PUBLIC_NAQAH_ACCOUNTS_OPEN` must also be exactly `1` before any
+  browser or server account flow is enabled.
 - Hosted Supabase has migrations through `20261110090000_mvp_owner_runs.sql` applied (team notes, 2026-11-11).
   `20261113090000_report_call_scheduler.sql` and `20261113100000_worker_call_claims.sql` are **not** applied.
 - The repository is **public**: never commit real phone numbers, secrets or project-specific tokens.
@@ -166,11 +167,14 @@ Things to know before changing them:
   sample workspace, it says it is a sample, and it saves nothing. `NAQAH_VOICE_MODE=farm` is a real call: the caller
   resolves to a farm in Supabase, `voice_call_sessions` holds the call, and outcomes save through `applyVoiceEvent`.
   Farm mode never falls back to sample data. See `twilio-activation.md`.
-- **Two data modes.** Only with the exact build-time value `NEXT_PUBLIC_NAQAH_ACCOUNT_DATA=1`, a signed-in owner's farm comes from Supabase through
+- **Two data modes.** Account mode requires both exact build-time values `NEXT_PUBLIC_NAQAH_ACCOUNT_DATA=1` and
+  `NEXT_PUBLIC_NAQAH_ACCOUNTS_OPEN=1`. The first enables the Supabase data integration; the second is the explicit
+  switch for opening owner accounts. With either missing, everyone gets the browser demo, account links stay hidden,
+  and `/api/account` returns 404. When both are on, a signed-in owner's farm comes from Supabase through
   `src/store/accountSync.ts`; everyone else keeps the localStorage demo. `update(fn)` works in both, but only
   owner-writable fields reach the database. The server also gates `/api/account` (404 when disabled) and every owner
   Server Action (unavailable without repository access). Anything demo-only must check `useIsAccount()`.
-  Unsetting the flag requires a rebuild/deployment and does not revoke direct Supabase access or stop voice writes.
+  Turning either flag off requires a rebuild/deployment and does not revoke direct Supabase access or stop voice writes.
   See `supabase-backend.md`.
 - **Voice locale is per deployment** (`NAQAH_VOICE_LOCALE`). Verify with
   `node scripts/verify-naqah.mjs voice --locale <same locale as the server>`.
@@ -230,7 +234,8 @@ the same functions and swaps only the storage and the "who triggers it" layer.
 - Activation is a separate owner-authorized phase on the existing project, not permission to create another project,
   run live migrations, change Auth users/settings or deploy during code-readiness work. Follow `supabase-preparation.md`.
   Current variables: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (Auth/browser),
-  `NEXT_PUBLIC_NAQAH_ACCOUNT_DATA` (account opt-in), `SUPABASE_SECRET_KEY` (voice/service only).
+  `NEXT_PUBLIC_NAQAH_ACCOUNT_DATA` (account data integration), `NEXT_PUBLIC_NAQAH_ACCOUNTS_OPEN` (explicit account opening),
+  `SUPABASE_SECRET_KEY` (voice/service only).
 - Migration path in the app: see `docs/integrations/supabase-backend.md`. Call outcomes go through `runFarmAction`: load the
   farm into a `Workspace`, run the pure action, diff and persist in one transaction. Keep `clockOffsetMs` demo-only.
 

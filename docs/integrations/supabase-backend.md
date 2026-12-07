@@ -2,9 +2,11 @@
 
 Status (2026-11-13): every migration through
 **`20261110090000_mvp_owner_runs`** is applied to the live project `<project-ref>`.
-`20261113090000_report_call_scheduler.sql` is **not** applied. Account mode is still opt-in: until the exact
-build-time `NEXT_PUBLIC_NAQAH_ACCOUNT_DATA=1` is set, everyone stays on the browser demo and `/api/account` returns
-404. The voice routes use this code only when `NAQAH_VOICE_MODE=farm`; see `twilio-activation.md`.
+`20261113090000_report_call_scheduler.sql` is **not** applied. Account mode requires two exact build-time flags:
+`NEXT_PUBLIC_NAQAH_ACCOUNT_DATA=1` enables the Supabase data integration, and `NEXT_PUBLIC_NAQAH_ACCOUNTS_OPEN=1`
+explicitly opens account flows. If either is missing, everyone stays on the browser demo and `/api/account` returns
+404. The live Vercel project may keep the data flag on while accounts are paused; leave the opening flag unset. The
+voice routes use this code only when `NAQAH_VOICE_MODE=farm`; see `twilio-activation.md`.
 
 Complete sequence, in filename order (the same list as `AGENT.md` §8.1). Do not edit old migrations to absorb fixes.
 
@@ -151,16 +153,18 @@ same-field conflict policy need a separately reviewed change; no revision/migrat
 
 ### Exact flag contract and rollback
 
-There is one flag, `NEXT_PUBLIC_NAQAH_ACCOUNT_DATA`, not a second `NAQAH_ACCOUNT_DATA` variable.
-Only the exact string `1` enables it. Unset, empty, `0`, `true`, or whitespace disable it. Next inlines this
-public flag at build time, including server references, so changing deployment settings alone is insufficient.
+The app requires two exact build-time flags. `NEXT_PUBLIC_NAQAH_ACCOUNT_DATA=1` enables account data integration;
+`NEXT_PUBLIC_NAQAH_ACCOUNTS_OPEN=1` is the separate explicit switch for opening account pages and navigation. Both
+must equal the exact string `1`. Unset, empty, `0`, `true`, or whitespace in either variable keeps the app demo-only.
+Next inlines public flags at build time, including server references, so changing deployment settings alone is
+insufficient.
 
 The route checks it before origin/body/action handling; disabled requests return JSON 404 with `Cache-Control:
 no-store`. Independently callable exports in `src/server/farm/actions.ts` gate through `asOwner` (and the
 `openAccount` early return), producing `unavailable` before session validation or repository creation. Enabled
 requests retain same-origin checks, validated session ownership, RLS and no-store responses.
 
-Rollback: unset the flag, rebuild and replace the active deployment. Old deployments/requests already in flight
+Rollback: unset either flag, rebuild and replace the active deployment. Old deployments/requests already in flight
 are not cancelled by changing a setting. Saved farm data remains in Supabase; local demo storage is untouched.
 This app-level gate does **not** revoke Supabase Auth sessions, remove Data API/RLS grants, stop direct Supabase
 requests or disable `NAQAH_VOICE_MODE=farm`/service jobs. Those require separately authorized operational steps.
@@ -173,7 +177,9 @@ requests or disable `NAQAH_VOICE_MODE=farm`/service jobs. Those require separate
 - [x] Apply every migration through `20261110090000` in order.
 - [ ] Apply `20261113090000_report_call_scheduler.sql` and set its Vault secrets (owner-approved; see `twilio-activation.md`).
 - [ ] Apply `20261113100000_worker_call_claims.sql` (owner-approved).
-- [ ] Set `NEXT_PUBLIC_NAQAH_ACCOUNT_DATA=1` and rebuild, after the migrations are applied.
+- [ ] After migrations and auth setup are complete, set both `NEXT_PUBLIC_NAQAH_ACCOUNT_DATA=1` and
+      `NEXT_PUBLIC_NAQAH_ACCOUNTS_OPEN=1`, then rebuild. To pause accounts while preserving the integration setting,
+      leave `NEXT_PUBLIC_NAQAH_ACCOUNTS_OPEN` unset or set it to `0`.
 - [ ] Run Security and Performance Advisors and review the results.
 - [ ] Verify `SUPABASE_SECRET_KEY` (`sb_secret_…`) only for the service/voice path; owner CRUD uses session/RLS.
 - [ ] Finish the OTP protections in `owner-auth.md` before enabling real login.

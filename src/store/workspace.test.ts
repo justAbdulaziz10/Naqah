@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { PersistStorage, StorageValue } from "zustand/middleware";
-import { createCoalescingStorage } from "./workspace";
+import { createCoalescingStorage, migratePersistedWorkspace } from "./workspace";
+import { createDemoWorkspace, createEmptyWorkspace } from "@/domain/seed";
 
 type SavedState = { count: number };
 const saved = (count: number): StorageValue<SavedState> => ({ state: { count }, version: 1 });
@@ -79,5 +80,24 @@ describe("coalescing workspace storage", () => {
     expect(memory.writes).toEqual([]);
     expect(memory.removals).toEqual(["workspace"]);
     storage.dispose();
+  });
+});
+
+describe("saved demo migration", () => {
+  it("upgrades an untouched old sample to the lived-in ranch", async () => {
+    const old = createDemoWorkspace("en", "ultimate");
+    const migrated = await migratePersistedWorkspace({ workspace: old }, 2);
+    expect(migrated.workspace?.setupComplete).toBe(true);
+    expect(migrated.workspace?.reports.length).toBe(23);
+    expect(migrated.workspace?.camels.every((camel) => camel.name.trim().length > 0)).toBe(true);
+    expect(migrated.workspace?.camels.some((camel) => camel.health === "watch" || camel.health === "sick")).toBe(true);
+  });
+
+  it("keeps an owner's partial ranch unchanged", async () => {
+    const partial = createEmptyWorkspace();
+    partial.settings.farm.name = "The Eagle";
+    partial.settings.herdCount = 90;
+    const migrated = await migratePersistedWorkspace({ workspace: partial }, 2);
+    expect(migrated.workspace).toEqual(partial);
   });
 });

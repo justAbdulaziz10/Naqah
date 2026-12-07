@@ -40,6 +40,7 @@ beforeEach(() => {
   vi.stubEnv("NEXT_PUBLIC_VAPID_PUBLIC_KEY", "public-key");
   vi.stubEnv("VAPID_PRIVATE_KEY", "private-key");
   vi.stubEnv("NEXT_PUBLIC_NAQAH_ACCOUNT_DATA", "");
+  vi.stubEnv("NEXT_PUBLIC_NAQAH_ACCOUNTS_OPEN", "");
   vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "");
   vi.stubEnv("SUPABASE_SECRET_KEY", "");
   mock.getOwner.mockReset().mockResolvedValue({ user: null, unavailable: false });
@@ -60,6 +61,7 @@ describe("POST /api/push", () => {
 
   it("requires an authenticated owner when account mode is on", async () => {
     vi.stubEnv("NEXT_PUBLIC_NAQAH_ACCOUNT_DATA", "1");
+    vi.stubEnv("NEXT_PUBLIC_NAQAH_ACCOUNTS_OPEN", "1");
     expect((await POST(request())).status).toBe(401);
     expect(sendNotification).not.toHaveBeenCalled();
     mock.getOwner.mockResolvedValueOnce({ user: { id: "owner-1" }, unavailable: false });

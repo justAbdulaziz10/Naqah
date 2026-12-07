@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { AuthNavigation } from "@/components/auth/AuthNavigation";
 import type { Locale } from "@/domain/types";
 import { CamelMarkSymbol } from "@/components/brand/CamelMark";
@@ -10,6 +11,7 @@ import { CallDimension } from "./CallDimension";
 import { NightClosing } from "./NightClosing";
 import { NightFooter } from "./NightFooter";
 import { NightHero } from "./NightHero";
+import { AccountsPausedNotice } from "./AccountsPausedNotice";
 import { NightMobileNav } from "./NightMobileNav";
 import { NightPlans } from "./NightPlans";
 import { RanchDiorama } from "./RanchDiorama";
@@ -76,6 +78,7 @@ export function NightLanding({ locale }: { locale: Locale }) {
       </header>
 
       <main id="main" tabIndex={-1} className="outline-none">
+        <Suspense fallback={null}><AccountsPausedNotice locale={locale} /></Suspense>
         <NightHero locale={locale} />
         <CallDimension locale={locale} />
         <RanchDiorama locale={locale} />
