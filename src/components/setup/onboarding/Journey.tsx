@@ -37,7 +37,7 @@ export function JourneyPanel({ ws, step, onGo }: { ws: Workspace; step: number; 
   const photo = LANDING_PHOTOS.herder;
 
   return (
-    <aside className="relative flex h-dvh flex-col overflow-hidden bg-espresso text-cream lg:sticky lg:top-0">
+    <aside className="naqah-dusk relative flex h-dvh flex-col overflow-hidden text-cream lg:sticky lg:top-0">
       <div className="relative z-10 flex flex-1 flex-col px-10 py-9">
         <Logo locale={locale} href={href("/")} tone="light" />
         <nav aria-label={f.stepsNav} className="mt-14">
@@ -64,7 +64,7 @@ export function JourneyPanel({ ws, step, onGo }: { ws: Workspace; step: number; 
                     aria-hidden
                     className={cn(
                       "absolute start-0 top-1 flex size-4 items-center justify-center rounded-full transition-colors duration-300",
-                      done ? "naqah-done bg-gold text-espresso" : here ? "naqah-ring border-2 border-gold bg-gold" : "border-2 border-cream/35 bg-espresso",
+                      done ? "naqah-done bg-gold text-espresso" : here ? "naqah-ring border-2 border-gold bg-gold" : "border-2 border-cream/35 bg-[var(--dusk-1)]",
                     )}
                   >
                     {done ? <Check size={10} weight="bold" /> : null}
@@ -94,7 +94,7 @@ export function JourneyPanel({ ws, step, onGo }: { ws: Workspace; step: number; 
       {photo ? (
         <div className="relative h-[34%] min-h-48 shrink-0">
           <Image src={photo.src} alt="" fill sizes="25rem" className="object-cover" style={{ objectPosition: photo.focus }} />
-          <div aria-hidden className={"absolute inset-x-0 top-0 h-1/2 bg-linear-to-b from-espresso to-transparent" /* taste-skill-ignore: scrim joining photo to panel */} />
+          <div aria-hidden className={"absolute inset-x-0 top-0 h-1/2 bg-linear-to-b from-[var(--dusk-1)] to-transparent" /* taste-skill-ignore: scrim joining photo to panel */} />
           {/* CC BY-SA asks for the creator and licence wherever the photograph is shown. */}
           {/* Each link reaches 44px through an invisible hit area; the caption itself stays small. */}
           <p className="absolute bottom-2 end-2 rounded bg-espresso/75 px-2 py-0.5 text-[0.75rem] text-cream/90">

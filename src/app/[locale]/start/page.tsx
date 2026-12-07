@@ -155,10 +155,16 @@ function Onboarding() {
       </div>
 
       <div className="flex min-h-dvh flex-col">
-        <header className="bg-espresso text-cream lg:bg-transparent lg:text-espresso">
-          <div className="mx-auto flex w-full max-w-[44rem] items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:max-w-none lg:justify-end lg:px-10 lg:py-6">
-            <span className="lg:hidden"><Logo locale={locale} href={href("/")} tone="light" /></span>
-            <LocaleSwitcher className="px-3 max-lg:text-cream max-lg:hover:bg-cream/10" />
+        <header>
+          {/* Phones: the dusk bar of the owner app. Wide screens: the switcher alone, beside the dusk panel. */}
+          <div className="naqah-dusk lg:hidden">
+            <div className="mx-auto flex w-full max-w-[44rem] items-center justify-between gap-3 px-4 py-3 sm:px-6">
+              <Logo locale={locale} href={href("/")} tone="light" />
+              <LocaleSwitcher tone="light" className="px-3" />
+            </div>
+          </div>
+          <div className="hidden justify-end px-10 py-6 lg:flex">
+            <LocaleSwitcher className="px-3" />
           </div>
         </header>
 
