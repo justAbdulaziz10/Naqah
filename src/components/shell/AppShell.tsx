@@ -244,7 +244,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   <PhoneOutgoing size={16} aria-hidden />
                 </Link>
               ) : null}
-              <LocaleSwitcher />
+              <LocaleSwitcher compact />
               {voiceLab ? (
                 <Link href={href("/app/voice-lab")} prefetch={false} aria-label={m.voiceLab.nav} className="inline-flex size-11 items-center justify-center rounded-full hover:bg-espresso/5">
                   <Microphone size={22} aria-hidden />
