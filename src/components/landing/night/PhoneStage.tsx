@@ -498,7 +498,6 @@ export function PhoneStage({ copy }: { copy: CallCopy }) {
             {outcome}
           </p>
           <p className="max-w-[17rem] text-center text-xs text-[var(--text-faint)]">
-            <span className="font-semibold text-[var(--text-muted)] lg:hidden">{copy.sample} · </span>
             {copy.listenNote}
           </p>
         </div>
