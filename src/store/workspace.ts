@@ -10,7 +10,7 @@
 import { useEffect, useState } from "react";
 import { create } from "zustand";
 import { persist, type PersistStorage, type StorageValue } from "zustand/middleware";
-import { createDemoWorkspace, createEmptyWorkspace, nowFor, retainDemoHistory, withCurrentSampleContacts, type Locale, type Plan, type Workspace } from "@/domain";
+import { createEmptyWorkspace, nowFor, retainDemoHistory, withCurrentSampleContacts, type Locale, type Plan, type Workspace } from "@/domain";
 import { isAccountWorkspace } from "@/lib/account/types";
 
 interface WorkspaceState {
@@ -22,7 +22,8 @@ interface WorkspaceState {
   markHydrated: () => void;
   /** Apply a pure domain transition: `update(ws => completeWorkerReport(ws, now, draft).ws)`. */
   update: (fn: (ws: Workspace) => Workspace) => void;
-  startDemo: (locale: Locale, plan?: Plan) => void;
+  /** Loads the sample ranch with its weeks of history (fetched on demand), then opens it. */
+  startDemo: (locale: Locale, plan?: Plan) => Promise<void>;
   startOnboarding: (plan: Plan) => void;
   reset: () => void;
 }
@@ -174,8 +175,10 @@ export const useWorkspaceStore = create<WorkspaceState>()(
         set({ workspace: next });
         accountLink.edited();
       },
-      startDemo: (locale, plan = "ultimate") => {
-        if (!accountLink.active) set({ workspace: createDemoWorkspace(locale, plan, new Date(), { livedIn: true }) });
+      startDemo: async (locale, plan = "ultimate") => {
+        if (accountLink.active) return;
+        const { createLivedInDemoWorkspace } = await import("@/domain/demoHistory");
+        if (!accountLink.active) set({ workspace: createLivedInDemoWorkspace(locale, plan, new Date()) });
       },
       startOnboarding: (plan) => {
         if (!accountLink.active) set({ workspace: createEmptyWorkspace(plan) });

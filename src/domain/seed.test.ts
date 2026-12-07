@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { sameDay, riyadhParts } from "./clock";
 import { createDemoWorkspace, createEmptyWorkspace, SAMPLE_OWNER_PHONE, SAMPLE_WORKER_PHONE, withCurrentSampleContacts } from "./seed";
+import { createLivedInDemoWorkspace } from "./demoHistory";
 import { callEntries } from "@/components/dashboard/callStories";
 import { estateMatters } from "@/components/dashboard/matters";
 import { reportResources } from "@/components/dashboard/reportCoverageFacts";
@@ -32,7 +33,7 @@ describe("lived-in demo history", () => {
   const now = new Date("2026-11-22T09:00:00Z");
 
   it.each(["ultimate", "basic"] as const)("keeps %s history inside its schedule and domain rules", (plan) => {
-    const ws = createDemoWorkspace("ar", plan, now, { livedIn: true });
+    const ws = createLivedInDemoWorkspace("ar", plan, now);
     const runs = ws.reportCalls ?? [];
     const missed = runs.find((run) => run.state === "missed");
     const retried = runs.find((run) => run.attempts.length === 2 && run.state === "completed");
@@ -103,7 +104,7 @@ describe("lived-in demo history", () => {
   });
 
   it("closes sample task tickets only with worker confirmation and leaves current checks open", () => {
-    const ws = createDemoWorkspace("ar", "ultimate", now, { livedIn: true });
+    const ws = createLivedInDemoWorkspace("ar", "ultimate", now);
     const closed = ws.taskTickets.filter((ticket) => ticket.status === "closed");
     const open = ws.taskTickets.filter((ticket) => ticket.status === "open");
     expect(closed.length).toBeGreaterThanOrEqual(2);
