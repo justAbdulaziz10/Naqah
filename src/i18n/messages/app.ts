@@ -461,7 +461,7 @@ export const app = defineMessages({
       answerCalm: (worker: string) => `كل شي تمام، حسب تقرير ${worker}`,
       answerPartial: (worker: string) => `ما فيه ملاحظات، بس بعض أجوبة ${worker} غير معروفة`,
       answerCalmOld: (worker: string) => `ما فيه ملاحظات في آخر تقرير من ${worker}`,
-      moreBelow: (count: number) => (count === 1 ? "وأمر ثاني تحت" : count === 2 ? "وأمرين ثانيين تحت" : `${count} أمور ثانية تحت`),
+      moreBelow: (count: number) => (count === 1 ? "وفيه أمر ثاني تحت" : count === 2 ? "وفيه أمرين ثانيين تحت" : `وفيه ${count} أمور ثانية تحت`),
       fromReport: (worker: string) => `تقرير ${worker}`,
       lastVerified: "آخر تقرير مؤكد",
       callsYou: "ناقة تتصل عليك",
