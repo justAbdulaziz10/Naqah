@@ -18,7 +18,7 @@ import {
 } from "@phosphor-icons/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { CamelMark, CamelMarkSymbol } from "@/components/brand/CamelMark";
 import { EventNotifier } from "@/components/pwa/EventNotifier";
 import { Logo } from "@/components/brand/Logo";
@@ -30,7 +30,7 @@ import { cn } from "@/lib/cn";
 import { useIsAccount, useNow, useWorkspaceStore } from "@/store/workspace";
 import { LocaleSwitcher } from "./LocaleSwitcher";
 import { LoadingShell } from "./StateShells";
-import { getStartedPath } from "@/components/entry/paths";
+import { ACCOUNT_DATA, getStartedPath } from "@/components/entry/paths";
 
 /** Only hides the link. The route itself checks the session and the owner allowlist. */
 const VOICE_LAB = process.env.NEXT_PUBLIC_NAQAH_VOICE_LAB === "1";
@@ -68,12 +68,19 @@ export function AppShell({ children }: { children: ReactNode }) {
   const nav = NAV.filter((item) => item.key !== "tickets" || ws?.settings.plan === "ultimate");
   const [confirmingDemo, setConfirmingDemo] = useState(false);
 
+  useEffect(() => {
+    if (!hydrated || ws || (ACCOUNT_DATA && !account)) return;
+    void startDemo(locale);
+  }, [account, hydrated, locale, startDemo, ws]);
+
   const isActive = (path: string) => {
     const full = href(path);
     return path === "/app" ? pathname === full : pathname.startsWith(full);
   };
 
   if (!hydrated) return <LoadingShell label={m.app.loading.ranch} className="naqah-dusk naqah-dusk-ui" />;
+
+  if (!ws && !ACCOUNT_DATA) return <LoadingShell label={m.app.loading.ranch} className="naqah-dusk naqah-dusk-ui" />;
 
   if (!ws || !ws.setupComplete) {
     return (
@@ -84,11 +91,11 @@ export function AppShell({ children }: { children: ReactNode }) {
           <p className="naqah-lede mt-2">{m.common.demo.noWorkspaceBody}</p>
         </div>
         <div className="flex flex-wrap justify-center gap-3">
-          <Button onClick={() => (hasOwnSetupData(ws) ? setConfirmingDemo(true) : startDemo(locale))} size="lg">
-            {m.common.actions.startDemo}
+          <Button onClick={() => (ws && hasOwnSetupData(ws) ? setConfirmingDemo(true) : startDemo(locale))} size="lg">
+            {m.common.demo.openSampleRanch}
           </Button>
           <ButtonLink href={getStartedPath(locale)} variant="secondary" size="lg">
-            {m.common.actions.getStarted}
+            {m.common.demo.continueSetup}
           </ButtonLink>
         </div>
         <LocaleSwitcher />
