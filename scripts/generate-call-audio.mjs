@@ -12,7 +12,7 @@ const manifestFile = join(root, "src/lib/callAudio/manifest.json");
 const RATE_PER_MINUTE = 0.015;
 const MAX_PREFLIGHT_USD = 0.8;
 const HARD_CAP_USD = 1;
-const CAP_BYTES = 4 * 1024 * 1024;
+const CAP_BYTES = 6 * 1024 * 1024;
 const MODEL = "gpt-4o-mini-tts";
 const DELIVERY = {
   ahmed: {
@@ -241,7 +241,7 @@ async function generate(lines, currentManifest, apiKey) {
       const converted = spawnSync("/usr/bin/afconvert", ["-f", "m4af", "-d", "aac", "-b", "24000", "-c", "1", mp3File, m4aFile], { encoding: "utf8" });
       if (converted.status !== 0 || !existsSync(m4aFile)) throw new Error(`afconvert failed for clip ${line.hash}: ${converted.stderr || converted.error?.message || "unknown error"}`);
       const existingSize = readdirSync(audioDir).filter((name) => name.endsWith(".m4a")).reduce((sum, name) => sum + statSync(join(audioDir, name)).size, 0);
-      if (existingSize + statSync(m4aFile).size > CAP_BYTES) throw new Error("Stopped before storing the next clip because the audio directory would exceed 4 MiB");
+      if (existingSize + statSync(m4aFile).size > CAP_BYTES) throw new Error("Stopped before storing the next clip because the audio directory would exceed 6 MiB");
       copyFileSync(m4aFile, target);
       manifest[line.hash] = entry;
       generated += 1;

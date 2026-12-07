@@ -145,15 +145,24 @@ export function PhoneStage({
     });
   }, [revealedCount, session?.turns.length, reducedMotion]);
 
-  // Each new line is heard as it appears: NAQAH in the voice it calls with, the worker in his own.
-  // Status lines from the simulation are not spoken.
-  const spokenTurn = session?.turns[revealedCount - 1];
+  // New lines are heard in order as they appear: NAQAH in the voice it calls with, the worker in his own.
+  // Status lines from the simulation are not spoken. Switching the speaker on starts from the latest line.
   const { play: playVoice, stop: stopVoice } = useCallVoice();
+  const spokenUpTo = useRef({ call: timerStarted, count: 0 });
   useEffect(() => {
-    if (!speakLines || !voiceSupported || !spokenTurn || spokenTurn.speaker === "system") return;
-    void playVoice([{ role: spokenTurn.speaker === "agent" ? "naqah" : "ahmed", locale, text: t(spokenTurn.text) }]);
-    return stopVoice;
-  }, [spokenTurn, speakLines, voiceSupported, locale, t, playVoice, stopVoice]);
+    if (!speakLines || !voiceSupported || !session) return;
+    if (spokenUpTo.current.call !== timerStarted) spokenUpTo.current = { call: timerStarted, count: 0 };
+    const from = Math.min(spokenUpTo.current.count, revealedCount);
+    spokenUpTo.current.count = revealedCount;
+    const lines = session.turns
+      .slice(from, revealedCount)
+      .filter((turn) => turn.speaker !== "system")
+      .map((turn) => ({ role: turn.speaker === "agent" ? ("naqah" as const) : ("ahmed" as const), locale, text: t(turn.text) }));
+    if (lines.length) void playVoice(lines);
+  }, [session, timerStarted, revealedCount, speakLines, voiceSupported, locale, t, playVoice]);
+  useEffect(() => {
+    if (!speakLines) stopVoice();
+  }, [speakLines, stopVoice]);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -300,7 +309,11 @@ export function PhoneStage({
                 label={m.lab.phone.speakLines}
                 tone={speakLines ? "on" : "plain"}
                 aria-pressed={speakLines}
-                onClick={() => setSpeakLines((value) => !value)}
+                onClick={() => {
+                  // Switching on starts from the line on screen; later lines follow in order.
+                  if (!speakLines) spokenUpTo.current = { call: timerStarted, count: Math.max(revealedCount - 1, 0) };
+                  setSpeakLines(!speakLines);
+                }}
               />
             ) : (
               <CallKey icon={<SpeakerHigh weight="fill" />} label={m.lab.phone.speakLines} dim />

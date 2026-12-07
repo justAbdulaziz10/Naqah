@@ -23,6 +23,12 @@
     "text": "When should it be done?",
     "src": "/audio/call/81343475.m4a"
   },
+  "87824212": {
+    "role": "ahmed",
+    "locale": "ar",
+    "text": "كافٍ",
+    "src": "/audio/call/87824212.m4a"
+  },
   "36ce46d3": {
     "role": "ahmed",
     "locale": "ar",
@@ -1276,5 +1282,395 @@
     "locale": "en",
     "text": "Haddaj",
     "src": "/audio/call/3fe73d8f.m4a"
+  },
+  "281fee0e": {
+    "role": "naqah",
+    "locale": "ar",
+    "text": "هل زار العزبة أحد غريب؟",
+    "src": "/audio/call/281fee0e.m4a"
+  },
+  "3c0b8c46": {
+    "role": "naqah",
+    "locale": "en",
+    "text": "Saved, thank you. The update is ready for Abdullah. The call to him has not started.",
+    "src": "/audio/call/3c0b8c46.m4a"
+  },
+  "30d09fb5": {
+    "role": "naqah",
+    "locale": "ar",
+    "text": "كم باقي من العلف عندكم؟",
+    "src": "/audio/call/30d09fb5.m4a"
+  },
+  "45fb28ca": {
+    "role": "naqah",
+    "locale": "en",
+    "text": "Were the camels milked today? Roughly how much?",
+    "src": "/audio/call/45fb28ca.m4a"
+  },
+  "5c2cd128": {
+    "role": "ahmed",
+    "locale": "en",
+    "text": "Ghaima",
+    "src": "/audio/call/5c2cd128.m4a"
+  },
+  "4d8211a5": {
+    "role": "ahmed",
+    "locale": "ar",
+    "text": "بصحة جيدة",
+    "src": "/audio/call/4d8211a5.m4a"
+  },
+  "560ccbca": {
+    "role": "ahmed",
+    "locale": "ar",
+    "text": "شعلة",
+    "src": "/audio/call/560ccbca.m4a"
+  },
+  "658b29b8": {
+    "role": "naqah",
+    "locale": "en",
+    "text": "Which other camel needs attention?",
+    "src": "/audio/call/658b29b8.m4a"
+  },
+  "67751cfb": {
+    "role": "naqah",
+    "locale": "en",
+    "text": "What’s wrong with Haddaj?",
+    "src": "/audio/call/67751cfb.m4a"
+  },
+  "62e14322": {
+    "role": "ahmed",
+    "locale": "ar",
+    "text": "تأكيد وحفظ",
+    "src": "/audio/call/62e14322.m4a"
+  },
+  "5c2d395f": {
+    "role": "naqah",
+    "locale": "ar",
+    "text": "كيف الماء؟",
+    "src": "/audio/call/5c2d395f.m4a"
+  },
+  "65d84d28": {
+    "role": "ahmed",
+    "locale": "ar",
+    "text": "وضحة",
+    "src": "/audio/call/65d84d28.m4a"
+  },
+  "88db5192": {
+    "role": "ahmed",
+    "locale": "en",
+    "text": "Mozna",
+    "src": "/audio/call/88db5192.m4a"
+  },
+  "5e5b9ac2": {
+    "role": "naqah",
+    "locale": "ar",
+    "text": "تم حفظ التحديث، شكراً لك. التحديث جاهز لعبدالله، ومكالمته لم تبدأ بعد.",
+    "src": "/audio/call/5e5b9ac2.m4a"
+  },
+  "7228ff67": {
+    "role": "ahmed",
+    "locale": "ar",
+    "text": "إيه، فيه غيرها",
+    "src": "/audio/call/7228ff67.m4a"
+  },
+  "a647d02c": {
+    "role": "ahmed",
+    "locale": "en",
+    "text": "Reem",
+    "src": "/audio/call/a647d02c.m4a"
+  },
+  "65e21628": {
+    "role": "naqah",
+    "locale": "ar",
+    "text": "هذا ملخص التحديث: الحلال كله بخير، عدد الحلال: ما أدري، العلف: كافٍ، الماء: كافٍ، الشبك والسياج: سليم، المستلزمات البيطرية: كافٍ، هل حلبت النوق اليوم؟ وكم تقريباً، قلت: كل شيء تمام، هل زار العزبة أحد غريب، قلت: كل شيء تمام. أحفظه، ولا تبي تعدل شي؟",
+    "src": "/audio/call/65e21628.m4a"
+  },
+  "7f4bf036": {
+    "role": "naqah",
+    "locale": "en",
+    "text": "Are the fences intact?",
+    "src": "/audio/call/7f4bf036.m4a"
+  },
+  "7763f93c": {
+    "role": "ahmed",
+    "locale": "ar",
+    "text": "الحمرا",
+    "src": "/audio/call/7763f93c.m4a"
+  },
+  "7901aba4": {
+    "role": "naqah",
+    "locale": "ar",
+    "text": "وش فيها وضحة؟",
+    "src": "/audio/call/7901aba4.m4a"
+  },
+  "77aacdd2": {
+    "role": "ahmed",
+    "locale": "ar",
+    "text": "سليم",
+    "src": "/audio/call/77aacdd2.m4a"
+  },
+  "c6a96b96": {
+    "role": "ahmed",
+    "locale": "en",
+    "text": "End without saving",
+    "src": "/audio/call/c6a96b96.m4a"
+  },
+  "89acb720": {
+    "role": "naqah",
+    "locale": "en",
+    "text": "Any other camel?",
+    "src": "/audio/call/89acb720.m4a"
+  },
+  "81dae335": {
+    "role": "ahmed",
+    "locale": "ar",
+    "text": "هدّاج",
+    "src": "/audio/call/81dae335.m4a"
+  },
+  "8d51b165": {
+    "role": "naqah",
+    "locale": "en",
+    "text": "What’s wrong with Shaala?",
+    "src": "/audio/call/8d51b165.m4a"
+  },
+  "912798ef": {
+    "role": "naqah",
+    "locale": "en",
+    "text": "About the task: Move Wadha to the shaded pen and watch her eating. Is it done?",
+    "src": "/audio/call/912798ef.m4a"
+  },
+  "cd903577": {
+    "role": "ahmed",
+    "locale": "en",
+    "text": "All good",
+    "src": "/audio/call/cd903577.m4a"
+  },
+  "8e0f02b4": {
+    "role": "naqah",
+    "locale": "ar",
+    "text": "هل حلبت النوق اليوم؟ وكم تقريباً؟",
+    "src": "/audio/call/8e0f02b4.m4a"
+  },
+  "d0d1f3ff": {
+    "role": "ahmed",
+    "locale": "en",
+    "text": "Correct something",
+    "src": "/audio/call/d0d1f3ff.m4a"
+  },
+  "8f83961c": {
+    "role": "naqah",
+    "locale": "ar",
+    "text": "وبخصوص المهمة: انقل وضحة للحظيرة المظللة وراقب أكلها. خلصت؟",
+    "src": "/audio/call/8f83961c.m4a"
+  },
+  "a986f726": {
+    "role": "naqah",
+    "locale": "en",
+    "text": "What’s wrong with Reem?",
+    "src": "/audio/call/a986f726.m4a"
+  },
+  "925cdbc9": {
+    "role": "naqah",
+    "locale": "ar",
+    "text": "وش فيها ريم؟",
+    "src": "/audio/call/925cdbc9.m4a"
+  },
+  "ad7dce13": {
+    "role": "naqah",
+    "locale": "en",
+    "text": "Which camel?",
+    "src": "/audio/call/ad7dce13.m4a"
+  },
+  "95c75561": {
+    "role": "naqah",
+    "locale": "ar",
+    "text": "وش فيها هدّاج؟",
+    "src": "/audio/call/95c75561.m4a"
+  },
+  "b8e10c3f": {
+    "role": "ahmed",
+    "locale": "ar",
+    "text": "مزنة",
+    "src": "/audio/call/b8e10c3f.m4a"
+  },
+  "c82fa1af": {
+    "role": "naqah",
+    "locale": "en",
+    "text": "Are the vet supplies enough?",
+    "src": "/audio/call/c82fa1af.m4a"
+  },
+  "cc13bb59": {
+    "role": "ahmed",
+    "locale": "ar",
+    "text": "إنهاء بدون حفظ",
+    "src": "/audio/call/cc13bb59.m4a"
+  },
+  "ea1e3b9b": {
+    "role": "ahmed",
+    "locale": "en",
+    "text": "Plenty",
+    "src": "/audio/call/ea1e3b9b.m4a"
+  },
+  "d3c95d2f": {
+    "role": "ahmed",
+    "locale": "ar",
+    "text": "غيمة",
+    "src": "/audio/call/d3c95d2f.m4a"
+  },
+  "ea49d919": {
+    "role": "ahmed",
+    "locale": "en",
+    "text": "Shaala",
+    "src": "/audio/call/ea49d919.m4a"
+  },
+  "cf72f44e": {
+    "role": "naqah",
+    "locale": "en",
+    "text": "Did any visitors come to the ranch?",
+    "src": "/audio/call/cf72f44e.m4a"
+  },
+  "ea83cafc": {
+    "role": "ahmed",
+    "locale": "en",
+    "text": "Intact",
+    "src": "/audio/call/ea83cafc.m4a"
+  },
+  "e445a4c9": {
+    "role": "ahmed",
+    "locale": "ar",
+    "text": "أبي أعدل",
+    "src": "/audio/call/e445a4c9.m4a"
+  },
+  "d35d905e": {
+    "role": "naqah",
+    "locale": "en",
+    "text": "What would you like to correct?",
+    "src": "/audio/call/d35d905e.m4a"
+  },
+  "f2985a39": {
+    "role": "ahmed",
+    "locale": "en",
+    "text": "Yes, another",
+    "src": "/audio/call/f2985a39.m4a"
+  },
+  "fc3c1e25": {
+    "role": "ahmed",
+    "locale": "ar",
+    "text": "ريم",
+    "src": "/audio/call/fc3c1e25.m4a"
+  },
+  "f4a38d91": {
+    "role": "ahmed",
+    "locale": "en",
+    "text": "Confirm and save",
+    "src": "/audio/call/f4a38d91.m4a"
+  },
+  "d74439a2": {
+    "role": "naqah",
+    "locale": "en",
+    "text": "What’s wrong with Wadha?",
+    "src": "/audio/call/d74439a2.m4a"
+  },
+  "ffff84e8": {
+    "role": "ahmed",
+    "locale": "en",
+    "text": "Fatinah",
+    "src": "/audio/call/ffff84e8.m4a"
+  },
+  "bc91679c": {
+    "role": "naqah",
+    "locale": "ar",
+    "text": "ما انحفظ التحديث. يعطيك العافية يا أحمد.",
+    "src": "/audio/call/bc91679c.m4a"
+  },
+  "dabd3a8a": {
+    "role": "naqah",
+    "locale": "en",
+    "text": "What’s wrong with Hamra?",
+    "src": "/audio/call/dabd3a8a.m4a"
+  },
+  "bfabd6b0": {
+    "role": "naqah",
+    "locale": "ar",
+    "text": "أي ناقة؟",
+    "src": "/audio/call/bfabd6b0.m4a"
+  },
+  "e2d852a4": {
+    "role": "naqah",
+    "locale": "en",
+    "text": "Here’s the summary: All camels appear well; Camel count: I don’t know; Feed: Plenty; Water: Plenty; Fences: Intact; Vet supplies: Plenty; Were the camels milked today? Roughly how much: All good; Did any visitors come to the ranch: All good. Shall I save it, or would you like to correct something?",
+    "src": "/audio/call/e2d852a4.m4a"
+  },
+  "e454e7de": {
+    "role": "naqah",
+    "locale": "en",
+    "text": "How is the water?",
+    "src": "/audio/call/e454e7de.m4a"
+  },
+  "e622b419": {
+    "role": "naqah",
+    "locale": "en",
+    "text": "How many camels are there today?",
+    "src": "/audio/call/e622b419.m4a"
+  },
+  "c4429ee1": {
+    "role": "naqah",
+    "locale": "ar",
+    "text": "الشبك سليم؟",
+    "src": "/audio/call/c4429ee1.m4a"
+  },
+  "c45a5e48": {
+    "role": "naqah",
+    "locale": "ar",
+    "text": "الأدوية كافية؟",
+    "src": "/audio/call/c45a5e48.m4a"
+  },
+  "cf2471b0": {
+    "role": "naqah",
+    "locale": "ar",
+    "text": "فيه غيرها؟",
+    "src": "/audio/call/cf2471b0.m4a"
+  },
+  "d5c5b7a0": {
+    "role": "naqah",
+    "locale": "ar",
+    "text": "وش فيها الحمرا؟",
+    "src": "/audio/call/d5c5b7a0.m4a"
+  },
+  "f401a26a": {
+    "role": "naqah",
+    "locale": "en",
+    "text": "What’s wrong with Ghaima?",
+    "src": "/audio/call/f401a26a.m4a"
+  },
+  "e4648dd7": {
+    "role": "naqah",
+    "locale": "ar",
+    "text": "وش اللي تبي تعدله؟",
+    "src": "/audio/call/e4648dd7.m4a"
+  },
+  "ea05a1d3": {
+    "role": "naqah",
+    "locale": "ar",
+    "text": "وش فيها مزنة؟",
+    "src": "/audio/call/ea05a1d3.m4a"
+  },
+  "f845ee92": {
+    "role": "naqah",
+    "locale": "en",
+    "text": "What’s wrong with Mozna?",
+    "src": "/audio/call/f845ee92.m4a"
+  },
+  "ef68a00e": {
+    "role": "naqah",
+    "locale": "ar",
+    "text": "أي ناقة ثانية تحتاج متابعة؟",
+    "src": "/audio/call/ef68a00e.m4a"
+  },
+  "f78b06bb": {
+    "role": "naqah",
+    "locale": "ar",
+    "text": "وش فيها غيمة؟",
+    "src": "/audio/call/f78b06bb.m4a"
   }
 }

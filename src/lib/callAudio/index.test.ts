@@ -30,7 +30,7 @@ describe("call audio catalog", () => {
     expect(selectCallAudio({ ...line, text: "An uncatalogued line" }, catalog)).toEqual({ kind: "speech" });
   });
 
-  it("has clips for the Lab report greeting, first question, replies, and read-back in both locales", () => {
+  it("has clips for the Lab report greeting, first question, replies, and read-back in both locales", async () => {
     const lines: CallAudioLine[] = [
       { role: "naqah", locale: "ar", text: "هلا أحمد، معك مساعد ناقة الآلي لتقرير العزبة." },
       { role: "naqah", locale: "ar", text: "كيف الحلال اليوم؟" },
@@ -46,6 +46,6 @@ describe("call audio catalog", () => {
       { role: "naqah", locale: "en", text: "Here’s the summary: All camels appear well; Camel count: I don’t know; Feed: Plenty; Water: Plenty; Fences: Intact; Vet supplies: Plenty; Were the camels milked today? Roughly how much: All good; Did any visitors come to the ranch: All good; Task: Move Wadha to the shaded pen and watch her eating: Yes, completed. Shall I save it, or would you like to correct something?" },
     ];
 
-    for (const item of lines) expect(lookupCallAudio(item.role, item.locale, item.text), item.text).not.toBeNull();
+    for (const item of lines) expect(await lookupCallAudio(item.role, item.locale, item.text), item.text).not.toBeNull();
   });
 });

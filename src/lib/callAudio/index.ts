@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import manifest from "./manifest.json";
 import { callAudioHash, normalizeCallText, type CallAudioLocale, type CallAudioRole } from "./hash";
 
 export { callAudioHash, normalizeCallText } from "./hash";
@@ -20,11 +19,17 @@ export interface ManifestClip {
   src: string;
 }
 
-const clips = manifest as Record<string, ManifestClip>;
+type Catalog = Record<string, ManifestClip>;
+let catalog: Promise<Catalog> | null = null;
+/** The clip list loads with the first play, so pages that never play don't carry it. */
+export function loadCallAudioCatalog(): Promise<Catalog> {
+  catalog ??= import("./manifest.json").then((module) => module.default as Catalog);
+  return catalog;
+}
 
 /** Lookup is metadata-only; the audio file is requested only when a player starts a line. */
-export function lookupCallAudio(role: CallAudioRole, locale: CallAudioLocale, text: string): ManifestClip | null {
-  return lookupCallAudioIn(clips, role, locale, text);
+export async function lookupCallAudio(role: CallAudioRole, locale: CallAudioLocale, text: string): Promise<ManifestClip | null> {
+  return lookupCallAudioIn(await loadCallAudioCatalog(), role, locale, text);
 }
 
 export function lookupCallAudioIn(catalog: Record<string, ManifestClip>, role: CallAudioRole, locale: CallAudioLocale, text: string): ManifestClip | null {
@@ -32,7 +37,7 @@ export function lookupCallAudioIn(catalog: Record<string, ManifestClip>, role: C
   return clip && clip.text === normalizeCallText(text) && clip.role === role && clip.locale === locale ? clip : null;
 }
 
-export function selectCallAudio(line: CallAudioLine, catalog: Record<string, ManifestClip> = clips):
+export function selectCallAudio(line: CallAudioLine, catalog: Catalog):
   | { kind: "clip"; clip: ManifestClip }
   | { kind: "speech" } {
   const clip = lookupCallAudioIn(catalog, line.role, line.locale, line.text);
@@ -102,10 +107,11 @@ export function useCallVoice(): UseCallVoiceResult {
     if (typeof window === "undefined") return;
     setPlaying(true);
     try {
+      const clips = await loadCallAudioCatalog();
       for (const [index, line] of lines.entries()) {
         if (generation.current !== run) return;
         options?.onLine?.(index);
-        const selection = selectCallAudio(line);
+        const selection = selectCallAudio(line, clips);
         if (selection.kind === "clip") {
           const audio = new Audio(selection.clip.src);
           activeAudio.current = audio;
