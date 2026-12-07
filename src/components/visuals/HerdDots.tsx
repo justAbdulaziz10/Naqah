@@ -14,7 +14,7 @@ export const HERD_DOTS_MAX = 150;
  * The whole herd, one small camel per head: named camels in their health colour (most concerning first),
  * the rest of the owner's official count as quiet outlines. The legend says every number in words.
  */
-export function HerdDots({ camels, herdCount, className }: { camels: Camel[]; herdCount: number | null | undefined; className?: string }) {
+export function HerdDots({ camels, herdCount, legend = "full", className }: { camels: Camel[]; herdCount: number | null | undefined; legend?: "full" | "unnamed"; className?: string }) {
   const { m, fmt, locale } = useI18n();
   const h = m.visual.herd;
   const named = [...camels].sort((a, b) => ORDER.indexOf(a.health) - ORDER.indexOf(b.health));
@@ -35,20 +35,20 @@ export function HerdDots({ camels, herdCount, className }: { camels: Camel[]; he
         ))}
         {Array.from({ length: unnamed }, (_, index) => <HealthCamel key={index} health="unnamed" className="h-3.5" />)}
       </div>
-      <figcaption aria-hidden className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted">
-        {groups.map(({ health }, index) => (
+      {legend === "full" || unnamed ? <figcaption aria-hidden className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted">
+        {legend === "full" ? groups.map(({ health }, index) => (
           <span key={health} className="inline-flex items-center gap-1.5 whitespace-nowrap">
             <span className={cn("size-2 shrink-0 rounded-full", mark[health])} />
             <span className={health === "sick" || health === "watch" ? "font-semibold text-espresso" : undefined}>{words[index]}</span>
           </span>
-        ))}
+        )) : null}
         {unnamed ? (
           <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
             <HealthCamel health="unnamed" className="h-3" />
             {words.at(-1)}
           </span>
         ) : null}
-      </figcaption>
+      </figcaption> : null}
     </figure>
   );
 }
