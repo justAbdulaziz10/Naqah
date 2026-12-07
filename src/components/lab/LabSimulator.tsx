@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { answer, hangUp, isReportScenario, start, type AnswerInput, type Scenario } from "@/domain/conversation/engine";
@@ -78,6 +78,20 @@ export function LabSimulator({ ws, now, m, locale, t, blockedReason, launch, onL
 
   const isEmergency = session ? session.scenario === "emergency" : selected === "emergency";
 
+  // When a call ends with a next call to try, bring that step into view: on a phone it sits below the
+  // phone frame, where a first-time visitor would not look. The wait lets the last line land first.
+  const nextStepRef = useRef<HTMLDivElement>(null);
+  const nextStepKey = session?.done ? `${session.scenario}:${session.turns.length}` : null;
+  useEffect(() => {
+    const node = nextStepRef.current;
+    if (!nextStepKey || !node?.firstElementChild) return;
+    const { top, bottom } = node.getBoundingClientRect();
+    if (top >= 0 && bottom <= window.innerHeight - 72) return;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const timer = window.setTimeout(() => node.scrollIntoView({ block: "center", behavior: reduced ? "auto" : "smooth" }), reduced ? 0 : 2400);
+    return () => window.clearTimeout(timer);
+  }, [nextStepKey]);
+
   return (
     <div className="min-w-0 space-y-4">
       {isEmergency ? (
@@ -100,6 +114,7 @@ export function LabSimulator({ ws, now, m, locale, t, blockedReason, launch, onL
           onEnd={finish}
         />
       )}
+      <div ref={nextStepRef}>
       {session?.next && isReportScenario(session.scenario) ? (
         <Card className="flex flex-col gap-3 border-brown/30 p-5 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
@@ -127,6 +142,7 @@ export function LabSimulator({ ws, now, m, locale, t, blockedReason, launch, onL
           </Button>
         </Card>
       ) : null}
+      </div>
       {isEmergency && session ? <Button variant="secondary" className="min-h-11" onClick={finish}>{m.lab.phone.cancel}</Button> : null}
     </div>
   );
