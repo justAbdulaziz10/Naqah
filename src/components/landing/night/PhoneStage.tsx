@@ -5,6 +5,7 @@ import {
   ArrowRight,
   ChatCircleDots,
   Check,
+  Warning,
   DotsNine,
   MicrophoneSlash,
   Phone,
@@ -13,7 +14,7 @@ import {
   SpeakerHigh,
   VideoCamera,
 } from "@phosphor-icons/react";
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { CamelMarkRef } from "@/components/brand/CamelMark";
 import { CallKey } from "@/components/visuals/CallKey";
 import { PhoneFrame, statusClock } from "@/components/visuals/PhoneFrame";
@@ -114,6 +115,28 @@ export function PhoneStage({ copy }: { copy: CallCopy }) {
   const run = useRef(0);
   // After an action in the phone, focus moves to the new screen's main key.
   const moveFocus = useRef(false);
+  // The rail's marker centres, measured, so the gold fill can end exactly on a marker.
+  const railRef = useRef<HTMLOListElement>(null);
+  const [marks, setMarks] = useState<number[]>([]);
+
+  useLayoutEffect(() => {
+    const rail = railRef.current;
+    if (!rail) return;
+    const measure = () => {
+      const top = rail.getBoundingClientRect().top;
+      setMarks(
+        Array.from(rail.querySelectorAll<HTMLElement>("[data-mark]"), (mark) => {
+          const box = mark.getBoundingClientRect();
+          return box.top - top + box.height / 2;
+        }),
+      );
+    };
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(rail);
+    return () => observer.disconnect();
+  }, []);
 
   const live = phase.kind === "talk" && phase.startedAt !== null;
   const call: CallKind = phase.kind === "saved" ? "worker" : phase.call;
@@ -397,6 +420,37 @@ export function PhoneStage({ copy }: { copy: CallCopy }) {
     );
   }
 
+  /*
+   * The journey along the steps: `progress` is in step units (0 = the first marker, 3 = the last).
+   * During the worker's questions it creeps toward the next marker as lines play; elsewhere it sits on
+   * the current step.
+   */
+  let progress = active;
+  if (phase.kind === "talk" && phase.call === "worker" && shown > 0 && active < 2) {
+    const ranges = [[0, 2], [2, copy.transcript.length]];
+    const [from, to] = ranges[active];
+    progress = active + Math.min(1, (shown - from) / (to - from)) * 0.8;
+  }
+  const missedHere = phase.kind === "missed";
+  const playing = phase.kind === "talk" && phase.startedAt !== null;
+  const nowLabel = missedHere
+    ? `${copy.live.rail.noAnswer} · ${fill(copy.live.attempt, phase.attempt)}`
+    : playing
+      ? copy.live.rail.happening
+      : copy.live.rail.now;
+  // Where the fill ends, as a share of the track from the first marker to the last.
+  const fillShare =
+    marks.length === copy.beats.length
+      ? (() => {
+          const whole = Math.floor(progress);
+          const start = marks[whole] ?? marks[0];
+          const end = marks[Math.min(whole + 1, marks.length - 1)];
+          const at = start + (end - start) * (progress - whole);
+          const span = marks[marks.length - 1] - marks[0];
+          return span > 0 ? (at - marks[0]) / span : 0;
+        })()
+      : 0;
+
   const statusTime = statusClock((copy.beats[active] ?? copy.beats[0]).time);
   const screenKey = phase.kind + ("call" in phase ? phase.call : "") + ("attempt" in phase ? phase.attempt : "");
 
@@ -414,9 +468,27 @@ export function PhoneStage({ copy }: { copy: CallCopy }) {
           <p className="flex items-center gap-2 text-xs font-semibold text-[var(--text-muted)]">
             <span>{copy.live.whose[call]}</span>
             <span aria-hidden className="text-[var(--text-faint)]">·</span>
-            <span className="text-[var(--text-faint)] lg:hidden">{fill(copy.live.progress, active + 1)}</span>
-            <span className="hidden text-[var(--text-faint)] lg:inline">{copy.sample}</span>
+            <span className="text-[var(--text-faint)]">{copy.sample}</span>
           </p>
+          {/* Phones: the journey in four segments, with where the call is now. The rail sits below. */}
+          <div className="w-full max-w-[17rem] lg:hidden">
+            <div aria-hidden className="flex gap-1">
+              {copy.beats.map((beat, index) => (
+                <span
+                  key={beat.title}
+                  className={`h-1 flex-1 rounded-full ${
+                    index < active ? "bg-[var(--gold)]" : index === active ? (missedHere ? "bg-[var(--warn)]" : "bg-[var(--gold-bright)]") : "bg-[var(--line-strong)]"
+                  }`}
+                />
+              ))}
+            </div>
+            <p className="mt-1.5 flex justify-between gap-2 text-xs">
+              <span className="font-semibold text-[var(--text)]">{fill(copy.live.progress, active + 1)}</span>
+              <span className={`truncate ${missedHere ? "text-[var(--warn)]" : "text-[var(--text-muted)]"}`}>
+                {missedHere ? nowLabel : copy.beats[active]?.title}
+              </span>
+            </p>
+          </div>
           <PhoneFrame time={statusTime} className="ph-phone" screenClassName="ph-screen">
             <div key={screenKey} className="ph-swap absolute inset-0">
               {screen}
@@ -431,28 +503,48 @@ export function PhoneStage({ copy }: { copy: CallCopy }) {
           </p>
         </div>
 
-        <ol className="ph-rail relative flex flex-col gap-2 lg:order-1">
+        <ol ref={railRef} data-measured={marks.length ? "" : undefined} className="ph-rail relative flex flex-col gap-2 lg:order-1">
+          {/* The track and its gold fill, from the first marker to the last. */}
+          {marks.length === copy.beats.length ? (
+            <>
+              <span aria-hidden className="ph-track" style={{ top: marks[0], height: marks[marks.length - 1] - marks[0] }} />
+              <span
+                aria-hidden
+                className="ph-fill"
+                style={{ top: marks[0], height: marks[marks.length - 1] - marks[0], transform: `scaleY(${fillShare})` }}
+              />
+            </>
+          ) : null}
           {copy.beats.map((beat, index) => {
             const on = index === active;
+            const done = index < active;
+            const state = on ? (missedHere ? "missed" : "on") : done ? "done" : "next";
             return (
               <li key={beat.title} data-step={index}>
                 <button
                   type="button"
                   aria-current={on ? "step" : undefined}
                   onClick={() => jump(index)}
+                  data-state={state}
                   className={`ph-step group relative block min-h-11 w-full rounded-xl py-4 pe-3 ps-8 text-start lg:py-5 lg:ps-9 ${on ? "ph-step-on" : ""}`}
                 >
-                  <span aria-hidden className="absolute start-0 top-[1.45rem] size-[11px] rounded-full border border-[var(--gold)] lg:top-[1.7rem]">
-                    {on ? <span className="absolute inset-[2px] rounded-full bg-[var(--gold-bright)]" /> : null}
+                  {/* The marker: a check when done, a ringed dot now, a warning when the call went unanswered. */}
+                  <span aria-hidden data-mark className="ph-mark absolute -start-[3.5px] top-[calc(1.45rem-3.5px)] lg:top-[calc(1.7rem-3.5px)]">
+                    {state === "done" ? <Check size={9} weight="bold" /> : state === "missed" ? <Warning size={10} weight="fill" /> : null}
                   </span>
-                  <span className="ph-step-time flex items-center gap-1.5 text-sm font-semibold text-[var(--gold-bright)]">
+                  <span className="ph-step-time flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm font-semibold text-[var(--gold-bright)]">
                     <span className="ltr-nums">{beat.time}</span>
+                    {on ? (
+                      <span className={`ph-now ${missedHere ? "ph-now-missed" : ""}`}>{nowLabel}</span>
+                    ) : (
+                      <span className="sr-only">{done ? copy.live.rail.done : copy.live.rail.next}</span>
+                    )}
                     <ArrowRight size={13} weight="bold" aria-hidden className="ph-step-arrow rtl:-scale-x-100" />
                   </span>
-                  <span className="mt-1.5 block text-xl font-semibold leading-tight text-[var(--text)] lg:text-2xl [html[lang=ar]_&]:leading-[1.35]">
+                  <span className="ph-step-title mt-1.5 block text-xl font-semibold leading-tight text-[var(--text)] lg:text-2xl [html[lang=ar]_&]:leading-[1.35]">
                     {beat.title}
                   </span>
-                  <span className="mt-2 block max-w-[30rem] text-pretty text-base leading-7 text-[var(--text-muted)]">{beat.body}</span>
+                  <span className="ph-step-body mt-2 block max-w-[30rem] text-pretty text-base leading-7 text-[var(--text-muted)]">{beat.body}</span>
                 </button>
               </li>
             );
