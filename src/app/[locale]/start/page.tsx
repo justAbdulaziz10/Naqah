@@ -73,7 +73,7 @@ function Onboarding() {
   useEffect(() => {
     // A farm finished elsewhere goes straight on; one finished here first shows its moment (see finish()).
     // In the demo a finished ranch (usually the sample) asks first, so «جهّز عزبتك» never lands back on it.
-    if (finished && !finishing && account) router.replace(account ? planSelectionResumePath(locale, true, returnTo) : href("/app"));
+    if (finished && !finishing && account) router.replace(planSelectionResumePath(locale, true, returnTo));
   }, [account, finished, finishing, href, locale, returnTo, router]);
 
   // Focus the heading once per step, not on every keystroke.
