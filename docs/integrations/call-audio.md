@@ -1,0 +1,5 @@
+# Sample call audio
+
+The landing story and Call Lab can play pre-generated, **synthetic samples** of the scripted demo lines. They are not call recordings; the project stores facts only and never records real calls. NAQAH uses `gpt-4o-mini-tts` with voice `marin` and the trimmed delivery instructions in `services/voice-bridge/server.mjs`. Simulated worker Ahmed uses `cedar` with a relaxed Najdi worker delivery. Audio loads only after the visitor presses play. Lines without a matching clip use the browser's `speechSynthesis` fallback.
+
+After changing spoken copy, run `node scripts/generate-call-audio.mjs --dry-run` to review the unique line count and cost estimate, then `node scripts/generate-call-audio.mjs` to generate missing clips. The generator skips existing files and can be limited with `--limit N`. It reads `OPENAI_API_KEY` from the environment or `.env.local`, writes mono AAC clips under `public/audio/call/`, and refreshes `src/lib/callAudio/manifest.json`. Keep the key local; generated clips and the manifest are public assets.
