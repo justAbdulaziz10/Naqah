@@ -10,12 +10,15 @@ import {
   PhoneDisconnect,
   Plus,
   SpeakerHigh,
+  Stop,
   VideoCamera,
 } from "@phosphor-icons/react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { CamelMarkRef } from "@/components/brand/CamelMark";
 import { CallKey } from "@/components/visuals/CallKey";
 import { PhoneFrame, statusClock } from "@/components/visuals/PhoneFrame";
+import { useI18n } from "@/i18n/client";
+import { useCallVoice, type CallAudioLine } from "@/lib/callAudio";
 import type { CallCopy } from "./CallDimension";
 
 /*
@@ -147,7 +150,21 @@ function PhoneMock({ active, copy }: { active: number; copy: CallCopy }) {
   );
 }
 
+/** What the voice says, in order, each line tied to the step whose screen shows it. */
+function spokenLines(copy: CallCopy, locale: "ar" | "en") {
+  const line = (step: number, role: CallAudioLine["role"], text: string) => ({ step, line: { role, locale, text } });
+  return [
+    ...copy.transcript.map((turn) => line(1, turn.who === "ahmed" ? "ahmed" : "naqah", turn.text)),
+    line(2, "naqah", copy.readback.ask),
+    line(2, "ahmed", copy.readback.yes),
+    line(3, "naqah", copy.owner.summary),
+    line(3, "naqah", copy.owner.none),
+  ];
+}
+
 export function PhoneStage({ copy }: { copy: CallCopy }) {
+  const { locale } = useI18n();
+  const voice = useCallVoice();
   const [active, setActive] = useState(0);
   const stepsRef = useRef<HTMLOListElement>(null);
   // When the reader picks a step, a scroll notice queued just before must not take the phone back.
@@ -156,6 +173,16 @@ export function PhoneStage({ copy }: { copy: CallCopy }) {
   const pick = (index: number, at: number) => {
     pickedAt.current = at;
     setActive(index);
+  };
+  // While the call plays, the voice leads the phone, not the scroll.
+  const listening = useRef(false);
+  const listen = () => {
+    if (voice.playing) return voice.stop();
+    const script = spokenLines(copy, locale);
+    listening.current = true;
+    void voice.play(script.map((item) => item.line), { onLine: (index) => setActive(script[index].step) }).finally(() => {
+      listening.current = false;
+    });
   };
 
   // Desktop only: a step that crosses the middle of the viewport becomes active.
@@ -172,7 +199,7 @@ export function PhoneStage({ copy }: { copy: CallCopy }) {
       const band = Math.round(window.innerHeight * 0.45);
       observer = new IntersectionObserver(
         (entries) => {
-          if (performance.now() - pickedAt.current < 1200) return;
+          if (listening.current || performance.now() - pickedAt.current < 1200) return;
           for (const entry of entries) {
             if (entry.isIntersecting) setActive(Number((entry.target as HTMLElement).dataset.step));
           }
@@ -199,39 +226,52 @@ export function PhoneStage({ copy }: { copy: CallCopy }) {
           <PhoneMock active={active} copy={copy} />
         </div>
 
-        <ol ref={stepsRef} className="ph-rail relative flex flex-col gap-2 lg:order-1">
-          {copy.beats.map((beat, index) => {
-            const on = index === active;
-            return (
-              <li key={beat.title} data-step={index}>
-                <button
-                  type="button"
-                  aria-pressed={on}
-                  onClick={(event) => pick(index, event.timeStamp)}
-                  onFocus={(event) => pick(index, event.timeStamp)}
-                  className={`ph-step relative block min-h-11 w-full rounded-xl py-4 pe-3 ps-8 text-start lg:py-5 lg:ps-9 ${on ? "ph-step-on" : ""}`}
-                >
-                  <span aria-hidden className="absolute start-0 top-[1.45rem] size-[11px] rounded-full border border-[var(--gold)] lg:top-[1.7rem]">
-                    {on ? <span className="absolute inset-[2px] rounded-full bg-[var(--gold-bright)]" /> : null}
-                  </span>
-                  <span className="ph-step-time block text-sm font-semibold text-[var(--gold-bright)]">
-                    <span className="ltr-nums">{beat.time}</span>
-                  </span>
-                  <span className="mt-1.5 block text-xl font-semibold leading-tight text-[var(--text)] lg:text-2xl [html[lang=ar]_&]:leading-[1.35]">
-                    {beat.title}
-                  </span>
-                  <span className="mt-2 block max-w-[30rem] text-pretty text-base leading-7 text-[var(--text-muted)]">{beat.body}</span>
-                </button>
-                {/* Small screens: the phone sits under the step it belongs to, so a tap is always visible. */}
-                {on ? (
-                  <div aria-hidden className="flex justify-center pb-4 ps-8 pt-2 lg:hidden">
-                    <PhoneMock active={active} copy={copy} />
-                  </div>
-                ) : null}
-              </li>
-            );
-          })}
-        </ol>
+        <div className="lg:order-1">
+          <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-1">
+            <button
+              type="button"
+              onClick={listen}
+              className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[var(--line)] px-4 text-sm font-semibold text-[var(--text)] transition hover:border-[var(--gold)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--gold)]"
+            >
+              {voice.playing ? <Stop size={16} weight="fill" aria-hidden /> : <SpeakerHigh size={16} weight="fill" aria-hidden />}
+              {voice.playing ? copy.stopListening : copy.listen}
+            </button>
+            <span className="text-xs text-[var(--text-faint)]">{copy.listenNote}</span>
+          </div>
+          <ol ref={stepsRef} className="ph-rail relative flex flex-col gap-2">
+            {copy.beats.map((beat, index) => {
+              const on = index === active;
+              return (
+                <li key={beat.title} data-step={index}>
+                  <button
+                    type="button"
+                    aria-pressed={on}
+                    onClick={(event) => pick(index, event.timeStamp)}
+                    onFocus={(event) => pick(index, event.timeStamp)}
+                    className={`ph-step relative block min-h-11 w-full rounded-xl py-4 pe-3 ps-8 text-start lg:py-5 lg:ps-9 ${on ? "ph-step-on" : ""}`}
+                  >
+                    <span aria-hidden className="absolute start-0 top-[1.45rem] size-[11px] rounded-full border border-[var(--gold)] lg:top-[1.7rem]">
+                      {on ? <span className="absolute inset-[2px] rounded-full bg-[var(--gold-bright)]" /> : null}
+                    </span>
+                    <span className="ph-step-time block text-sm font-semibold text-[var(--gold-bright)]">
+                      <span className="ltr-nums">{beat.time}</span>
+                    </span>
+                    <span className="mt-1.5 block text-xl font-semibold leading-tight text-[var(--text)] lg:text-2xl [html[lang=ar]_&]:leading-[1.35]">
+                      {beat.title}
+                    </span>
+                    <span className="mt-2 block max-w-[30rem] text-pretty text-base leading-7 text-[var(--text-muted)]">{beat.body}</span>
+                  </button>
+                  {/* Small screens: the phone sits under the step it belongs to, so a tap is always visible. */}
+                  {on ? (
+                    <div aria-hidden className="flex justify-center pb-4 ps-8 pt-2 lg:hidden">
+                      <PhoneMock active={active} copy={copy} />
+                    </div>
+                  ) : null}
+                </li>
+              );
+            })}
+          </ol>
+        </div>
       </div>
     </div>
   );

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import manifest from "./manifest.json";
 import { callAudioHash, normalizeCallText, type CallAudioLocale, type CallAudioRole } from "./hash";
 
@@ -71,7 +71,8 @@ function speakFallback(line: CallAudioLine, onCancel: (cancel: () => void) => vo
 
 export interface UseCallVoiceResult {
   playing: boolean;
-  play: (lines: readonly CallAudioLine[]) => Promise<void>;
+  /** `onLine` runs as each line starts, so a screen can follow the voice. */
+  play: (lines: readonly CallAudioLine[], options?: { onLine?: (index: number) => void }) => Promise<void>;
   stop: () => void;
 }
 
@@ -92,14 +93,18 @@ export function useCallVoice(): UseCallVoiceResult {
     setPlaying(false);
   }, []);
 
-  const play = useCallback(async (lines: readonly CallAudioLine[]) => {
+  // Leaving the page ends the call's voice.
+  useEffect(() => stop, [stop]);
+
+  const play = useCallback(async (lines: readonly CallAudioLine[], options?: { onLine?: (index: number) => void }) => {
     stop();
     const run = generation.current;
     if (typeof window === "undefined") return;
     setPlaying(true);
     try {
-      for (const line of lines) {
+      for (const [index, line] of lines.entries()) {
         if (generation.current !== run) return;
+        options?.onLine?.(index);
         const selection = selectCallAudio(line);
         if (selection.kind === "clip") {
           const audio = new Audio(selection.clip.src);

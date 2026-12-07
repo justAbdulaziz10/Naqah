@@ -9,6 +9,7 @@ import { nowFor } from "@/domain/clock";
 import { upcomingReportCall } from "@/domain/schedule";
 import type { AnswerInput, CallSession } from "@/domain/conversation/engine";
 import { useI18n } from "@/i18n/client";
+import { useCallVoice } from "@/lib/callAudio";
 import { cn } from "@/lib/cn";
 import { CallKey } from "@/components/visuals/CallKey";
 import { PhoneFrame, statusClock } from "@/components/visuals/PhoneFrame";
@@ -144,15 +145,15 @@ export function PhoneStage({
     });
   }, [revealedCount, session?.turns.length, reducedMotion]);
 
+  // Each new line is heard as it appears: NAQAH in the voice it calls with, the worker in his own.
+  // Status lines from the simulation are not spoken.
   const spokenTurn = session?.turns[revealedCount - 1];
+  const { play: playVoice, stop: stopVoice } = useCallVoice();
   useEffect(() => {
-    if (!speakLines || !voiceSupported || !spokenTurn) return;
-    const utterance = new SpeechSynthesisUtterance(t(spokenTurn.text));
-    utterance.lang = locale === "ar" ? "ar-SA" : "en-US";
-    window.speechSynthesis.cancel();
-    window.speechSynthesis.speak(utterance);
-    return () => window.speechSynthesis.cancel();
-  }, [spokenTurn, speakLines, voiceSupported, locale, t]);
+    if (!speakLines || !voiceSupported || !spokenTurn || spokenTurn.speaker === "system") return;
+    void playVoice([{ role: spokenTurn.speaker === "agent" ? "naqah" : "ahmed", locale, text: t(spokenTurn.text) }]);
+    return stopVoice;
+  }, [spokenTurn, speakLines, voiceSupported, locale, t, playVoice, stopVoice]);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
