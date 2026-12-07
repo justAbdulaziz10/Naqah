@@ -1,6 +1,6 @@
 "use client";
 
-import { PhoneDisconnect, SpeakerHigh } from "@phosphor-icons/react";
+import { DotsNine, MicrophoneSlash, PhoneDisconnect, Plus, SpeakerHigh, VideoCamera, X } from "@phosphor-icons/react";
 import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
 import { Field, Input } from "@/components/ui/Field";
@@ -10,8 +10,9 @@ import { upcomingReportCall } from "@/domain/schedule";
 import type { AnswerInput, CallSession } from "@/domain/conversation/engine";
 import { useI18n } from "@/i18n/client";
 import { cn } from "@/lib/cn";
-import { CamelMark } from "@/components/brand/CamelMark";
+import { CallKey } from "@/components/visuals/CallKey";
 import { PhoneFrame, statusClock } from "@/components/visuals/PhoneFrame";
+import { IncomingKeys } from "./LabCallPreview";
 import { scenarioMessageKey, type PickerScenario } from "./labStore";
 
 function subscribeNothing() { return () => {}; }
@@ -69,21 +70,12 @@ function ChatTurn({
   t: (value: { ar: string; en: string }) => string;
 }) {
   const agent = turn.speaker === "agent" || turn.speaker === "system";
-  // Each turn rises into place once (naqah-enter is off under reduced motion).
+  // A live caption: who spoke, then what was said. Each line rises into place once (naqah-enter is off under reduced motion).
   return (
-    <div data-lab-turn className={cn("naqah-enter max-w-[88%] space-y-1", agent ? "me-auto" : "ms-auto")}>
-      <p className={cn("px-1 text-xs font-semibold text-faint", !agent && "text-end")}>
-        {speakerLabel(turn.speaker, m)}
-      </p>
-      <div
-        className={cn(
-          "rounded-2xl px-3.5 py-2.5 text-[0.93rem] leading-relaxed",
-          agent ? "rounded-ss-md bg-[rgba(253,250,243,0.09)] text-espresso" : "rounded-se-md bg-brown text-cream",
-        )}
-      >
-        {lineWithTimes(t(turn.text))}
-      </div>
-    </div>
+    <p data-lab-turn className="naqah-enter text-[0.93rem] leading-relaxed text-espresso">
+      <span className={cn("font-semibold", agent ? "text-gold" : "text-white")}>{speakerLabel(turn.speaker, m)}</span>{" "}
+      {lineWithTimes(t(turn.text))}
+    </p>
   );
 }
 
@@ -190,22 +182,19 @@ export function PhoneStage({
   const clock = statusClock(fmt.time(nowFor(ws, timerNow)));
   const status = conversationActive ? m.lab.phone.calling : session?.done ? m.lab.phone.callEnded : m.lab.phone.callReady;
 
-  // The call screen inside a phone: the caller and timer on top, the transcript, then replies and the call keys.
+  const keys = m.lab.phone.keys;
+  const active = Boolean(session && !session.done && session.scenario !== "emergency");
+  const startLabel = selected === "report_call" ? m.lab.phone.startReportCall + " · " + m.lab.phone.simulation : m.lab.phone.start;
+
+  // A phone call screen: the caller and timer on top, live captions, the reply sheet (the simulator's
+  // controls), then the call keys. Before the call starts it is the incoming-call screen.
   return (
     <PhoneFrame time={clock} className="mx-auto w-[min(calc(100%-0.5rem),23rem)]" screenClassName="naqah-dusk naqah-dusk-ui">
-      <div className="flex flex-none flex-col items-center px-5 pb-3 text-center">
-        <div className="relative flex size-12 items-center justify-center rounded-full bg-[rgba(216,173,108,0.16)]">
-          {conversationActive ? <span className="absolute inset-0 animate-pulse-ring rounded-full ring-1 ring-gold/80" aria-hidden /> : null}
-          {caller.naqah ? (
-            <CamelMark className="relative h-6 w-auto" />
-          ) : (
-            <span className="relative text-lg font-semibold">{caller.name.slice(0, 1)}</span>
-          )}
-        </div>
+      <div className="flex flex-none flex-col items-center px-5 pb-3 pt-1 text-center">
         <p className="sr-only">{m.lab.phone.caller}</p>
-        <p className="naqah-name mt-2 text-xl font-semibold leading-tight">{caller.name}</p>
+        <p className="naqah-name text-2xl font-semibold leading-tight text-white">{caller.name}</p>
         <p className={cn("naqah-name mt-0.5 text-sm text-muted", !caller.naqah && "ltr-nums")}>{caller.subtitle}</p>
-        <p className="mt-1.5 inline-flex items-center gap-1.5 text-xs text-muted">
+        <p className="mt-1 inline-flex flex-wrap items-center justify-center gap-x-1.5 text-xs text-muted">
           <span className={cn("size-1.5 shrink-0 rounded-full", conversationActive ? "bg-ok" : session?.done ? "bg-faint" : "bg-gold")} aria-hidden />
           <span>{status}</span>
           <span aria-hidden>·</span>
@@ -217,19 +206,17 @@ export function PhoneStage({
         ref={transcriptRef}
         aria-live="polite"
         aria-relevant="additions text"
-        className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto border-t border-stone px-3.5 py-4"
+        className="pf-captions mx-3 flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto px-3.5 py-3"
       >
         {session ? (
           session.turns.slice(0, revealedCount).map((item, index) => (
             <ChatTurn key={item.at + "-" + index} turn={item} m={m} t={t} />
           ))
         ) : (
-          <div className="m-auto max-w-xs py-6 text-center">
-            <p className="text-sm leading-relaxed text-muted">{blockedReason ?? m.lab.phone.transcriptHint}</p>
-          </div>
+          <p className="m-auto max-w-xs py-4 text-center text-sm leading-relaxed text-muted">{blockedReason ?? m.lab.phone.transcriptHint}</p>
         )}
         {typing ? (
-          <div role="status" className="me-auto flex items-center gap-2 rounded-full bg-[rgba(253,250,243,0.09)] px-3 py-2 text-xs font-semibold text-muted">
+          <div role="status" className="flex items-center gap-2 text-xs font-semibold text-muted">
             <span className="flex gap-1" aria-hidden>
               <span className="size-1 rounded-full bg-faint" />
               <span className="size-1 rounded-full bg-faint" />
@@ -240,104 +227,94 @@ export function PhoneStage({
         ) : null}
       </div>
 
-      <div className="flex max-h-[55%] flex-none flex-col overflow-y-auto border-t border-stone px-3.5 pb-[8cqw] pt-3">
-        {session?.replies.length && interactionReady ? (
-          <div className="flex flex-wrap gap-2">
-            {session.replies.map((item) => (
-              <Button
-                key={item.id}
-                variant="secondary"
-                size="sm"
-                className="min-h-11 max-w-full whitespace-normal text-start"
-                data-lab-reply
-                onClick={() => {
-                  setInputError(false);
-                  onAnswer({ value: item.value });
-                }}
-              >
-                {t(item.label)}
-              </Button>
-            ))}
-          </div>
-        ) : null}
-
-        {showTextInput && session ? (
-          <form className="mt-3 flex items-end gap-2" onSubmit={submit}>
-            <Field label={m.lab.phone.inputLabel} className="min-w-0 flex-1">
-              {(id) => (
-                <Input
-                  id={id}
-                  type={inputMode === "number" ? "number" : inputMode === "time" ? "time" : "text"}
-                  inputMode={inputMode === "number" ? "decimal" : undefined}
-                  step={inputMode === "number" ? "any" : undefined}
-                  value={input}
-                  onChange={(event) => {
-                    setInput(event.target.value);
+      {/* The reply sheet: where the keypad would open, the simulator offers the answer to give. */}
+      {(session?.replies.length && interactionReady) || showTextInput || inputError ? (
+        <div className="mx-3 mt-2 max-h-[42%] flex-none overflow-y-auto rounded-[5cqw] bg-[rgba(255,255,255,0.1)] p-3">
+          {session?.replies.length && interactionReady ? (
+            <div className="flex flex-wrap gap-2">
+              {session.replies.map((item) => (
+                <Button
+                  key={item.id}
+                  variant="secondary"
+                  size="sm"
+                  className="min-h-11 max-w-full whitespace-normal text-start"
+                  data-lab-reply
+                  onClick={() => {
                     setInputError(false);
+                    onAnswer({ value: item.value });
                   }}
-                  placeholder={
-                    inputMode === "number"
-                      ? m.lab.phone.numberPlaceholder
-                      : inputMode === "time"
-                        ? m.lab.phone.timePlaceholder
-                        : m.lab.phone.inputPlaceholder
-                  }
-                  className={cn((inputMode === "number" || inputMode === "time") && "ltr-nums")}
-                  aria-invalid={inputError}
-                  aria-describedby={inputError ? "lab-response-error" : undefined}
-                />
-              )}
-            </Field>
-            <Button size="md" className="h-12 shrink-0" type="submit">
-              {m.lab.phone.send}
-            </Button>
-          </form>
-        ) : null}
-        {inputError ? <p id="lab-response-error" role="alert" className="mt-2 text-sm text-[#ff8a7a]">{m.lab.phone.emptyInput}</p> : null}
+                >
+                  {t(item.label)}
+                </Button>
+              ))}
+            </div>
+          ) : null}
 
-        {/* The call keys, as on a phone: speaker on one side, the red end key in the middle. */}
+          {showTextInput && session ? (
+            <form className={cn("flex items-end gap-2", session.replies.length ? "mt-3" : "")} onSubmit={submit}>
+              <Field label={m.lab.phone.inputLabel} className="min-w-0 flex-1">
+                {(id) => (
+                  <Input
+                    id={id}
+                    type={inputMode === "number" ? "number" : inputMode === "time" ? "time" : "text"}
+                    inputMode={inputMode === "number" ? "decimal" : undefined}
+                    step={inputMode === "number" ? "any" : undefined}
+                    value={input}
+                    onChange={(event) => {
+                      setInput(event.target.value);
+                      setInputError(false);
+                    }}
+                    placeholder={
+                      inputMode === "number"
+                        ? m.lab.phone.numberPlaceholder
+                        : inputMode === "time"
+                          ? m.lab.phone.timePlaceholder
+                          : m.lab.phone.inputPlaceholder
+                    }
+                    className={cn((inputMode === "number" || inputMode === "time") && "ltr-nums")}
+                    aria-invalid={inputError}
+                    aria-describedby={inputError ? "lab-response-error" : undefined}
+                  />
+                )}
+              </Field>
+              <Button size="md" className="h-12 shrink-0" type="submit">
+                {m.lab.phone.send}
+              </Button>
+            </form>
+          ) : null}
+          {inputError ? <p id="lab-response-error" role="alert" className="mt-2 text-sm text-[#ff8a7a]">{m.lab.phone.emptyInput}</p> : null}
+        </div>
+      ) : null}
+
+      <div className="flex-none px-4 pb-[9cqw] pt-4">
         {!session ? (
-          <Button onClick={onStart} size="lg" className="mt-1 w-full whitespace-normal" disabled={Boolean(blockedReason)}>
-            {selected === "report_call" ? m.lab.phone.startReportCall + " · " + m.lab.phone.simulation : m.lab.phone.start}
-          </Button>
+          <IncomingKeys m={m} acceptLabel={startLabel} onAccept={onStart} disabled={Boolean(blockedReason)} />
         ) : (
-          <div className={cn("grid grid-cols-3 items-start", session.replies.length || showTextInput ? "mt-4" : "mt-1")}>
+          // The keys a call has, in the phone's order; the grid follows the page direction. Only the
+          // speaker (read the lines aloud) and the end key act here, so the others are dimmed.
+          <div className="pf-keys">
             {voiceSupported ? (
-              <button
-                type="button"
+              <CallKey
+                icon={<SpeakerHigh weight="fill" />}
+                label={m.lab.phone.speakLines}
+                tone={speakLines ? "on" : "plain"}
                 aria-pressed={speakLines}
                 onClick={() => setSpeakLines((value) => !value)}
-                className="flex flex-col items-center gap-1.5 rounded-xl text-[0.6875rem] font-semibold text-muted focus-visible:outline-2 focus-visible:outline-offset-2"
-              >
-                <span
-                  className={cn(
-                    "grid size-14 place-items-center rounded-full transition-colors",
-                    speakLines ? "bg-[#f6eee0] text-[#2a2019]" : "bg-[rgba(253,250,243,0.14)] text-espresso",
-                  )}
-                >
-                  <SpeakerHigh size={24} weight="fill" aria-hidden />
-                </span>
-                {m.lab.phone.speakLines}
-              </button>
+              />
             ) : (
-              <span />
+              <CallKey icon={<SpeakerHigh weight="fill" />} label={m.lab.phone.speakLines} dim />
             )}
-            {!session.done && session.scenario !== "emergency" ? (
-              <button
-                type="button"
-                onClick={onEnd}
-                className="flex flex-col items-center gap-1.5 rounded-xl text-[0.6875rem] font-semibold text-muted focus-visible:outline-2 focus-visible:outline-offset-2"
-              >
-                <span className="grid size-14 place-items-center rounded-full bg-[#ff3b30] text-white">
-                  <PhoneDisconnect size={26} weight="fill" aria-hidden />
-                </span>
-                {m.lab.phone.end}
-              </button>
+            <CallKey icon={<VideoCamera weight="fill" />} label={keys.video} dim />
+            <CallKey icon={<MicrophoneSlash weight="fill" />} label={keys.mute} dim />
+            <CallKey icon={<Plus weight="bold" />} label={keys.add} dim />
+            {active ? (
+              <CallKey icon={<PhoneDisconnect weight="fill" />} label={m.lab.phone.end} tone="end" onClick={onEnd} />
             ) : session.done && !session.next ? (
-              <Button variant="secondary" size="sm" onClick={onEnd} className="self-center">
-                {m.lab.phone.cancel}
-              </Button>
-            ) : null}
+              <CallKey icon={<X weight="bold" />} label={m.lab.phone.cancel} onClick={onEnd} />
+            ) : (
+              <CallKey icon={<PhoneDisconnect weight="fill" />} label={m.lab.phone.end} tone="end" dim />
+            )}
+            <CallKey icon={<DotsNine weight="bold" />} label={keys.keypad} dim />
           </div>
         )}
       </div>

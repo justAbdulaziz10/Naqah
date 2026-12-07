@@ -148,6 +148,7 @@ export const lab = defineMessages({
       speakerWorker: "Ahmed",
       speakerOwner: "Abdullah",
       speakerSystem: "Call status",
+      keys: { remind: "Remind me", message: "Message", video: "Video", mute: "Mute", add: "Add", keypad: "Keypad", decline: "Decline" },
     },
     panel: {
       title: "What NAQAH keeps",
@@ -346,6 +347,7 @@ export const lab = defineMessages({
       speakerWorker: "أحمد",
       speakerOwner: "عبدالله",
       speakerSystem: "حالة الاتصال",
+      keys: { remind: "ذكّرني", message: "رسالة", video: "فيديو", mute: "كتم", add: "إضافة", keypad: "الأرقام", decline: "رفض" },
     },
     panel: {
       title: "وش تحفظ ناقة",

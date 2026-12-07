@@ -120,3 +120,57 @@
   background: rgba(253, 250, 243, 0.82);
   pointer-events: none;
 }
+
+/*
+ * Call keys: a round disc with a small label under it, as on the phone's call screens. Discs are
+ * translucent white; the end key red, the answer key green, a key that is on turns white.
+ * A key that cannot be used here is dimmed, as the phone dims keys that are unavailable.
+ */
+.pf-keys {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  row-gap: 4.5cqw;
+  justify-items: center;
+  align-items: start;
+}
+.pf-key {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.8cqw;
+  min-width: 44px;
+  max-width: 100%;
+  border-radius: 0.75rem;
+  font-size: clamp(0.625rem, 3.1cqw, 0.75rem);
+  font-weight: 500;
+  line-height: 1.25;
+  text-align: center;
+  color: rgba(255, 255, 255, 0.92);
+}
+.pf-key-dim { opacity: 0.5; }
+.pf-key-disc {
+  display: grid;
+  place-items: center;
+  width: max(44px, 18cqw);
+  aspect-ratio: 1;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+  color: #fff;
+}
+.pf-key-disc svg { width: 44%; height: 44%; }
+.pf-key-disc[data-tone="small"] { width: max(32px, 12cqw); }
+.pf-key-disc[data-tone="end"] { background: #ff3b30; }
+.pf-key-disc[data-tone="accept"] { background: #34c759; }
+.pf-key-disc[data-tone="on"] { background: #fff; color: #1d1611; }
+button.pf-key:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+button.pf-key:disabled { opacity: 0.45; cursor: not-allowed; }
+button.pf-key .pf-key-disc { transition: background-color 150ms ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  button.pf-key .pf-key-disc { transition: none; }
+}
+
+/* Live captions: the words of the call, shown between the caller and the keys. */
+.pf-captions {
+  border-radius: 5cqw;
+  background: rgba(255, 255, 255, 0.07);
+}

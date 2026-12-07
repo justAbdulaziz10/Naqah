@@ -199,6 +199,8 @@ export const landing = defineMessages({
           },
         ],
         incoming: { hint: "Automated call", caller: "NAQAH · Al Safra Ranch", status: "Incoming call", answer: "Answer", decline: "Decline" },
+        keys: { remind: "Remind me", message: "Message", speaker: "Speaker", video: "Video", mute: "Mute", add: "Add", end: "End", keypad: "Keypad" },
+        speakers: { naqah: "NAQAH", ahmed: "Ahmed" },
         transcript: [
           { who: "naqah", text: "Good evening, Ahmed. This is NAQAH, an automated call from Al Safra Ranch. How is the water today?" },
           { who: "ahmed", text: "Fine." },
@@ -548,6 +550,8 @@ export const landing = defineMessages({
           },
         ],
         incoming: { hint: "مكالمة آلية", caller: "ناقة · عزبة الصفراء", status: "مكالمة واردة", answer: "رد", decline: "رفض" },
+        keys: { remind: "ذكّرني", message: "رسالة", speaker: "السماعة", video: "فيديو", mute: "كتم", add: "إضافة", end: "إنهاء", keypad: "الأرقام" },
+        speakers: { naqah: "ناقة", ahmed: "أحمد" },
         transcript: [
           { who: "naqah", text: "مساء الخير يا أحمد، معك ناقة، مكالمة آلية من عزبة الصفراء. كيف الماء اليوم؟" },
           { who: "ahmed", text: "تمام." },
