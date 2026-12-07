@@ -1,6 +1,6 @@
 import { ArrowRight } from "@phosphor-icons/react/dist/ssr";
 import type { Locale } from "@/domain/types";
-import { CamelMark } from "@/components/brand/CamelMark";
+import { CamelMarkRef } from "@/components/brand/CamelMark";
 import { getMessages } from "@/i18n/messages";
 import { EntryActions } from "../EntryActionsServer";
 import { EstatePhoto } from "../EstatePhoto";
@@ -24,7 +24,7 @@ export function NightClosing({ locale }: { locale: Locale }) {
       <div aria-hidden className="dawn-glow -z-10" />
 
       <div className="night-frame flex min-h-[36rem] flex-col items-center justify-center py-24 text-center sm:min-h-[40rem] lg:min-h-[78svh] lg:py-32">
-        <CamelMark className="h-12 w-auto text-[var(--moon)]" />
+        <CamelMarkRef className="h-12 w-auto text-[var(--moon)]" />
         <h2 id="final-title" className="night-display mt-7 max-w-[16ch] text-[clamp(2.25rem,5vw,4.5rem)]">
           {c.title}
         </h2>

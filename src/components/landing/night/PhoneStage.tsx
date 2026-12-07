@@ -2,7 +2,7 @@
 
 import { Check, Drop, Eye, PhoneCall, PhoneDisconnect, PhoneIncoming, Plant, Sun, Waveform, type Icon } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
-import { CamelMark } from "@/components/brand/CamelMark";
+import { CamelMarkRef } from "@/components/brand/CamelMark";
 import type { CallCopy } from "./CallDimension";
 
 /*
@@ -30,7 +30,7 @@ function Screen({ step, copy }: { step: number; copy: CallCopy }) {
         <p className="text-[0.6875rem] text-[var(--text-faint)]">{copy.incoming.hint}</p>
         <div className="flex flex-col items-center gap-3">
           <span className="grid size-16 place-items-center rounded-full bg-[rgba(216,173,108,0.14)] text-[var(--gold-bright)] ring-1 ring-[var(--line-strong)]">
-            <CamelMark className="h-7 w-auto" />
+            <CamelMarkRef className="h-7 w-auto" />
           </span>
           <p className="text-sm font-semibold text-[var(--text)]">{copy.incoming.caller}</p>
           <p className="text-[0.75rem] text-[var(--text-muted)]">{copy.incoming.status}</p>
@@ -106,7 +106,7 @@ function Screen({ step, copy }: { step: number; copy: CallCopy }) {
       <p className="text-[0.6875rem] text-[var(--text-faint)]">{copy.owner.hint}</p>
       <p className="ltr-nums mt-1 text-sm font-semibold text-[var(--gold-bright)]">{copy.owner.time}</p>
       <span className="mt-6 grid size-16 place-items-center rounded-full bg-[rgba(216,173,108,0.14)] text-[var(--gold-bright)] ring-1 ring-[var(--line-strong)]">
-        <CamelMark className="h-7 w-auto" />
+        <CamelMarkRef className="h-7 w-auto" />
       </span>
       <p className="mt-6 text-pretty text-[0.82rem] leading-6 text-[var(--text)]">{copy.owner.summary}</p>
       <p className="mt-3 text-pretty text-[0.6875rem] leading-5 text-[var(--text-faint)]">{copy.owner.none}</p>

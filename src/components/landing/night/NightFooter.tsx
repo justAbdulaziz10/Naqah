@@ -24,7 +24,7 @@ export function NightFooter({ locale }: { locale: Locale }) {
     <footer className="night-rule bg-[var(--night-0)] text-sm">
       <div className="night-frame flex flex-col gap-8 pt-12 lg:flex-row lg:items-start lg:justify-between">
         <div className="space-y-3">
-          <Logo locale={locale} tone="light" href={`/${locale}`} className="min-h-11" />
+          <Logo locale={locale} tone="light" href={`/${locale}`} className="min-h-11" sharedMark />
           <p className="max-w-[28rem] leading-6 text-[var(--text-muted)]">{c.line}</p>
         </div>
         <nav aria-label={landing.nav.menuLabel} className="flex flex-wrap gap-x-7 gap-y-1">

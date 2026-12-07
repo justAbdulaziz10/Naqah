@@ -43,7 +43,7 @@ export function NightLanding({ locale }: { locale: Locale }) {
       <header className="fixed inset-x-0 top-0 z-50">
         <div className="night-frame pt-3">
           <div className="night-glass flex min-h-14 items-center justify-between gap-3 px-4 sm:px-5">
-            <Logo locale={locale} href={prefix("/")} tone="light" className="min-h-11" />
+            <Logo locale={locale} href={prefix("/")} tone="light" className="min-h-11" sharedMark />
             <div className="flex items-center gap-1 sm:gap-2">
               <nav aria-label={landing.nav.menuLabel} className="hidden items-center lg:flex">
                 {anchorLinks.map((link) => (
