@@ -1555,75 +1555,11 @@
     "text": "وش فيها غيمة؟",
     "src": "/audio/call/f78b06bb.m4a"
   },
-  "61fba5a6": {
-    "role": "naqah",
-    "locale": "ar",
-    "text": "مساء الخير يا أحمد، معك ناقة، المساعد الآلي لعزبة الصفراء. عندي كم سؤال سريع عن الحلال، يناسبك الحين؟",
-    "src": "/audio/call/61fba5a6.m4a",
-    "engine": "gpt-realtime-2.1",
-    "voice": "marin"
-  },
-  "4fb18521": {
-    "role": "ahmed",
-    "locale": "ar",
-    "text": "حيّاك، تفضّل.",
-    "src": "/audio/call/4fb18521.m4a",
-    "engine": "gpt-realtime-2.1",
-    "voice": "cedar"
-  },
-  "18ef1894": {
-    "role": "naqah",
-    "locale": "ar",
-    "text": "كم راس عندكم الليلة؟",
-    "src": "/audio/call/18ef1894.m4a",
-    "engine": "gpt-realtime-2.1",
-    "voice": "marin"
-  },
-  "0e537369": {
-    "role": "ahmed",
-    "locale": "ar",
-    "text": "اثنين وأربعين، كاملة.",
-    "src": "/audio/call/0e537369.m4a",
-    "engine": "gpt-realtime-2.1",
-    "voice": "cedar"
-  },
-  "c7a51fa3": {
-    "role": "naqah",
-    "locale": "ar",
-    "text": "اثنين وأربعين. فيه وحدة تحتاج متابعة؟",
-    "src": "/audio/call/c7a51fa3.m4a",
-    "engine": "gpt-realtime-2.1",
-    "voice": "marin"
-  },
-  "8081e7e0": {
-    "role": "ahmed",
-    "locale": "ar",
-    "text": "وضحة، ما أكلت زين من أمس.",
-    "src": "/audio/call/8081e7e0.m4a",
-    "engine": "gpt-realtime-2.1",
-    "voice": "cedar"
-  },
   "1ee141d1": {
     "role": "naqah",
     "locale": "ar",
     "text": "سلامتها. والعلف، يكفي كم يوم؟",
     "src": "/audio/call/1ee141d1.m4a",
-    "engine": "gpt-realtime-2.1",
-    "voice": "marin"
-  },
-  "3d7fab12": {
-    "role": "ahmed",
-    "locale": "ar",
-    "text": "ما أدري بالضبط، تقريبًا ثلاث أيام.",
-    "src": "/audio/call/3d7fab12.m4a",
-    "engine": "gpt-realtime-2.1",
-    "voice": "cedar"
-  },
-  "efe3b56b": {
-    "role": "naqah",
-    "locale": "ar",
-    "text": "أعيد عليك: الحلال اثنين وأربعين كاملة، وضحة ما أكلت زين من أمس، والعلف يكفي حوالي ثلاث أيام. أحفظه؟",
-    "src": "/audio/call/efe3b56b.m4a",
     "engine": "gpt-realtime-2.1",
     "voice": "marin"
   },
@@ -1635,22 +1571,6 @@
     "engine": "gpt-realtime-2.1",
     "voice": "cedar"
   },
-  "4f82ae44": {
-    "role": "naqah",
-    "locale": "ar",
-    "text": "مساء الخير يا عبدالله، معك ناقة. وصل تقرير أحمد قبل ساعة تقريبًا: الحلال اثنين وأربعين كاملة. وضحة ما أكلت زين من أمس وتحتاج متابعة. والعلف يكفي حوالي ثلاث أيام.",
-    "src": "/audio/call/4f82ae44.m4a",
-    "engine": "gpt-realtime-2.1",
-    "voice": "marin"
-  },
-  "c2caa123": {
-    "role": "naqah",
-    "locale": "en",
-    "text": "Good evening, Ahmed. This is NAQAH, the automated assistant for Al Safra Ranch. I have a few quick questions about the herd. Is now a good time?",
-    "src": "/audio/call/c2caa123.m4a",
-    "engine": "gpt-realtime-2.1",
-    "voice": "marin"
-  },
   "97c3a051": {
     "role": "ahmed",
     "locale": "en",
@@ -1659,62 +1579,6 @@
     "engine": "gpt-realtime-2.1",
     "voice": "cedar"
   },
-  "f58d287a": {
-    "role": "naqah",
-    "locale": "en",
-    "text": "How many head are there tonight?",
-    "src": "/audio/call/f58d287a.m4a",
-    "engine": "gpt-realtime-2.1",
-    "voice": "marin"
-  },
-  "dee5e469": {
-    "role": "ahmed",
-    "locale": "en",
-    "text": "Forty-two, all here.",
-    "src": "/audio/call/dee5e469.m4a",
-    "engine": "gpt-realtime-2.1",
-    "voice": "cedar"
-  },
-  "275e1d0e": {
-    "role": "naqah",
-    "locale": "en",
-    "text": "Forty-two. Does any camel need attention?",
-    "src": "/audio/call/275e1d0e.m4a",
-    "engine": "gpt-realtime-2.1",
-    "voice": "marin"
-  },
-  "f77d1662": {
-    "role": "ahmed",
-    "locale": "en",
-    "text": "Wadha. She hasn’t eaten well since yesterday.",
-    "src": "/audio/call/f77d1662.m4a",
-    "engine": "gpt-realtime-2.1",
-    "voice": "cedar"
-  },
-  "ac19b2df": {
-    "role": "naqah",
-    "locale": "en",
-    "text": "I hope she’s alright. And the feed, how many days will it last?",
-    "src": "/audio/call/ac19b2df.m4a",
-    "engine": "gpt-realtime-2.1",
-    "voice": "marin"
-  },
-  "fb0c9d4f": {
-    "role": "ahmed",
-    "locale": "en",
-    "text": "Not sure exactly. About three days.",
-    "src": "/audio/call/fb0c9d4f.m4a",
-    "engine": "gpt-realtime-2.1",
-    "voice": "cedar"
-  },
-  "462e64d6": {
-    "role": "naqah",
-    "locale": "en",
-    "text": "Let me read it back: forty-two head, all here. Wadha hasn’t eaten well since yesterday. Feed lasts about three days. Shall I save it?",
-    "src": "/audio/call/462e64d6.m4a",
-    "engine": "gpt-realtime-2.1",
-    "voice": "marin"
-  },
   "b901a0ae": {
     "role": "ahmed",
     "locale": "en",
@@ -1722,14 +1586,6 @@
     "src": "/audio/call/b901a0ae.m4a",
     "engine": "gpt-realtime-2.1",
     "voice": "cedar"
-  },
-  "c4d2cc92": {
-    "role": "naqah",
-    "locale": "en",
-    "text": "Good evening, Abdullah. This is NAQAH. Ahmed’s report came in about an hour ago: forty-two head, all here. Wadha hasn’t eaten well since yesterday and needs watching. Feed lasts about three days.",
-    "src": "/audio/call/c4d2cc92.m4a",
-    "engine": "gpt-realtime-2.1",
-    "voice": "marin"
   },
   "6c194090": {
     "role": "naqah",
