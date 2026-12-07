@@ -57,8 +57,13 @@
 .ph-step > :not(.ph-step-time) { opacity: 0.78; transition: opacity 200ms ease-out; }
 .ph-step:hover > :not(.ph-step-time), .ph-step-on > :not(.ph-step-time) { opacity: 1; }
 .ph-step:focus-visible { outline: 2px solid var(--gold-bright); outline-offset: 2px; }
+/* A step is a control: it lifts on hover, and a small arrow says it takes the phone there. */
+.ph-step { transition: background-color 150ms ease-out; }
+.ph-step:hover { background: var(--glass); }
+.ph-step-arrow { opacity: 0; transition: opacity 150ms ease-out; }
+.ph-step:hover .ph-step-arrow, .ph-step:focus-visible .ph-step-arrow { opacity: 1; }
 
 @media (prefers-reduced-motion: reduce) {
   .ph-swap, .ph-line, .ph-ring .pf-key-disc::after { animation: none; }
-  .ph-step { transition: none; }
+  .ph-step, .ph-step-arrow { transition: none; }
 }

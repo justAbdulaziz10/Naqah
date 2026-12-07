@@ -23,7 +23,9 @@ export function CallDimension({ locale }: { locale: Locale }) {
           <p>{copy.stageLabel}</p>
           <ol>
             {copy.transcript.map((turn, index) => (
-              <li key={index}>{turn.text}</li>
+              <li key={index}>
+                {copy.speakers[turn.who === "ahmed" ? "ahmed" : "naqah"]}: {turn.text}
+              </li>
             ))}
           </ol>
           <p>{copy.readback.title}</p>
@@ -35,10 +37,11 @@ export function CallDimension({ locale }: { locale: Locale }) {
             ))}
           </ul>
           <p>
-            {copy.readback.ask} {copy.readback.yes}. {copy.readback.saved}. {copy.readback.note}
+            {copy.speakers.naqah}: {copy.readback.ask} {copy.speakers.ahmed}: {copy.readback.yes} {copy.speakers.naqah}:{" "}
+            {copy.readback.done} {copy.readback.saved}. {copy.readback.note}
           </p>
           <p>
-            {copy.owner.time}: {copy.owner.summary} {copy.owner.none}
+            {copy.owner.time}, {copy.speakers.naqah}: {copy.owner.summary} {copy.owner.none}
           </p>
         </div>
       </div>
