@@ -26,6 +26,7 @@ import { nowFor } from "@/domain/clock";
 import { isCallTime } from "@/domain/schedule";
 import { SectionIntro, TryIt } from "@/components/guide/TryIt";
 import { spotlight } from "@/components/guide/spotlight";
+import { TourRestart } from "@/components/guide/Tour";
 import { plannedQuestions, reportPlanHasContent } from "@/domain/rules";
 import { allWorkers } from "@/domain/workers";
 import { useI18n } from "@/i18n/client";
@@ -634,6 +635,7 @@ export default function SettingsPage() {
           <Card>
             <CardBody className="space-y-4 pt-5">
               <p className="text-sm text-muted">{s.demoNote}</p>
+              <TourRestart />
               <div className="flex flex-wrap gap-3">
                 <ButtonLink href={href("/start")} prefetch={false}>{s.setUpOwn}</ButtonLink>
                 <Button variant="secondary" onClick={() => (hasOwnSetupData(ws) ? setConfirmingSample(true) : startDemo(locale, ws.settings.plan))}>
