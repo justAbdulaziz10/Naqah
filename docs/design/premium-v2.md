@@ -11,16 +11,25 @@ livestock owners, not a marketing toy: answers first, generous whitespace, one f
 
 ## System (use tokens in `src/app/globals.css`; extend, don't fork)
 
-- **Palette.** Milk-white ground (`ivory`/`cream`), ink `espresso`, warm `brown` for primary actions, `sand` and
-  `gold` as desert accents (gold: decorative or large text only). Status colours stay muted (`ok/warn/danger/info`)
-  and never carry meaning alone. No new gradients except dark scrims under text on photos.
+- **Palette.** One desert dusk from the landing to the dashboard. Colour roles stay the same on every owner page
+  (tokens scoped to `.naqah-app`; onboarding and sign-in keep the milk-white tokens):
+  - *Dusk* (`.naqah-dusk`) for the shell: desktop sidebar, phone top bar and tab bar, loading and empty screens.
+    `.naqah-dusk-ui` swaps text and ground tokens so shared parts read correctly on it; never hard-code light text.
+  - *Sand ground* (`ivory`) under *paper surfaces* (`cream`) wherever data is read and compared. Ink is `espresso`.
+  - *Brown* is the primary action on paper; *gold* is the one call to action on dusk (`.naqah-dusk-cta`, dark text),
+    otherwise decorative or large text only.
+  - Status colours stay muted (`ok/warn/danger/info`) and never carry meaning alone.
+  - The herd is drawn as small camels: the approved mark tinted by health, unnamed camels in sand, with the state
+    always said in words beside it.
 - **Type.** Alexandria leads Arabic, Montserrat leads Latin; numbers in Latin digits. One scale for the app:
   page title (2xl/3xl, semibold, tight leading), section heading (lg, semibold), body (base, relaxed leading,
   Arabic +0.1 line height), meta (sm, `muted`). Avoid lone last words: `text-pretty` on paragraphs and headings.
 - **Space and rhythm.** 4px grid. Page gutters 20px mobile / 40px desktop; sections 32px mobile / 48px desktop;
   inside cards 20/24px. Content max width ~72rem; reading width ~40rem.
 - **Surfaces.** Cards: `radius-card`, hairline `stone` border, no shadow, never nested. Overlays (sheet, dialog,
-  menus) may use `shadow-lift`. The espresso fill is reserved for the estate header and "your ranch's week".
+  menus) may use `shadow-lift`. The dusk field (`.naqah-dusk .naqah-estate`: warm gradient with a gold glow from the
+  end edge) is reserved for the estate header, the "your ranch's week" card and the Call Lab phone header. No other
+  gradients except dark scrims under text on photos.
 - **Controls.** Primary = brown filled; secondary = hairline outline; tertiary = text link with underline offset.
   At most one primary per view region. 44px minimum targets. Visible focus ring (brown, 2px, offset 2px).
   Forms: label above, help below in `muted`, error in `danger` with an icon and text.
@@ -37,7 +46,8 @@ livestock owners, not a marketing toy: answers first, generous whitespace, one f
 
 ## Page intents
 
-- **Landing:** one photographic story; the first screen answers "what is this and why trust it".
+- **Landing:** the dark night palette (`.naqah-night`); the first screen answers "what is this and why trust it"
+  with ناقة herself, the camel mark standing in 3D. Rules in AGENT.md "Current landing".
 - **Onboarding/auth:** few steps, one question per screen on mobile, progress always visible.
 - **Overview:** keep the owner-requested call row (AGENT.md exception). Mobile order: ranch + one-sentence answer,
   call row, then *Needs your attention* before the full week strip and next-call details where possible.

@@ -10,14 +10,14 @@ website in Arabic or English.
 [Live demo](https://naqah.vercel.app/en) · [العربية](https://naqah.vercel.app/ar) · Status: investor MVP (November 2026)
 
 <p align="center">
-  <img src="docs/images/overview-ar-desktop.png" alt="The owner's Overview in Arabic: the ranch's answer for today, the week's report rhythm, the next call and what needs attention" width="100%">
+  <img src="docs/images/overview-ar-desktop.png" alt="The owner's Overview in Arabic: the ranch's answer for today, the call row, the week's report rhythm, the next calls and what needs attention" width="100%">
 </p>
 
 ## Try it in 60 seconds
 
 1. Open [naqah.vercel.app/en](https://naqah.vercel.app/en) and press **Explore the demo**. You land on a sample ranch.
 2. Read the **Overview**: one sentence on how the ranch is doing, the week's report rhythm and what needs attention.
-3. Open **Call Lab**, choose the report call and press **Call Ahmed now**, then **Answer**. Reply in your own words,
+3. Open **Call Lab**, choose the report call and press **Call Ahmed now**, then **Ahmed answers**. Reply in your own words,
    or say "I don't know". The facts appear beside the phone under **What NAQAH keeps**.
 4. Listen to the read-back and answer yes. Nothing is saved before that.
 5. Go back to **Overview** for the new report, then **Tasks** for a task waiting on the worker's confirmation.
@@ -108,7 +108,7 @@ supabase/migrations/    production schema with row-level security
 ```
 
 Every rule is a pure function in `src/domain`, so the browser demo, the webhooks and the scheduler run the same code.
-2,803 Vitest tests pass (162 more are skipped without a local Postgres or a live model), plus 134 voice-bridge tests.
+2,810 Vitest tests pass (162 more are skipped without a local Postgres or a live model), plus 134 voice-bridge tests.
 The handbook for contributors is [`AGENT.md`](AGENT.md).
 
 ## Run locally
@@ -142,7 +142,7 @@ in order. The [voice bridge README](services/voice-bridge/README.md) and
 - Open product decisions are listed in [`AGENT.md` §7](AGENT.md#7-open-decisions-do-not-treat-as-approved).
 
 <p align="center">
-  <img src="docs/images/landing-en-desktop.png" alt="The NAQAH landing page in English" width="100%">
+  <img src="docs/images/landing-en-desktop.png" alt="The NAQAH landing page in English: the camel mark standing in 3D beside the promise and the way into the demo" width="100%">
 </p>
 
 ## Credits

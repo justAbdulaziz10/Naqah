@@ -9,6 +9,9 @@ present does not mean the live project has been migrated or activated.
 
 **Current state** (check before trusting it):
 - Canonical branch: `origin/main`. Always `git fetch` and compare with `origin/main` before auditing or branching.
+- Branch `design/landing-night` (PR #30, the one redesign PR, not merged) carries the night landing, the dusk owner
+  app, Premium v2, the reliable-calls work, the launch docs (README, LICENSE, `docs/design/premium-v2.md`, team notes
+  in `docs/internal/`) and the go-live troubleshooting steps. None of it is on `origin/main` or in production yet.
 - Production is https://naqah.vercel.app: demo only. Calling, account mode and the Voice Lab are off unless their
   flags are set there.
 - Hosted Supabase has migrations through `20261110090000_mvp_owner_runs.sql` applied (team notes, 2026-11-11).
@@ -321,7 +324,7 @@ exception here.
 - Arabic pages lead with Alexandria (`--font-arabic`). next/font's "Montserrat Fallback" covers every codepoint, so with Montserrat first, Arabic renders in Arial.
 - Motion is subtle and meaningful (entrances, state changes, sheets), never hides content, and stops under `prefers-reduced-motion`.
   Exception (owner request, Nov 2026, old landing only): the hero photograph is scroll-linked (`HeroDrift` + `.naqah-drift`): the further the page scrolls, the further the herd moves to the right (physical right in both languages). It is driven by the reader's scroll, never a perpetual loop, and stays still under reduced motion.
-- **Current landing (draft, Nov 2026, branch `design/landing-night`, awaiting the owner's review; `src/app/[locale]/page.tsx` renders it).** A dark palette scoped to
+- **Current landing (Nov 2026, PR #30 on `design/landing-night`, awaiting the owner's review; `src/app/[locale]/page.tsx` renders it).** A dark palette scoped to
   `.naqah-night` (`src/components/landing/night/night.css`); the previous landing stays in `LandingPage.tsx` until the owner
   decides. The hero is ناقة herself: the approved camel mark standing in 3D (`NaqahMark3D`). Depth comes from stacked copies
   behind the untouched mark, never from redrawing it; it turns once into place and eases on hover. Then a flat phone with four
