@@ -6,6 +6,7 @@ import { RESOURCE_KINDS } from "./catalog";
 import { atRiyadhTime, DAY, HOUR, MINUTE } from "./clock";
 import { nextScheduledCall } from "./schedule";
 import { uid } from "./id";
+import { CURRENT_DEMO_VERSION } from "./sampleVersion";
 import type { Camel, Criterion, EmergencyCategory, Locale, Plan, Resource, Workspace } from "./types";
 
 /** Made up for the sample farm. It may belong to a real person, so nothing may contact it. */
@@ -13,6 +14,7 @@ export const SAMPLE_WORKER_PHONE = "+966 50 000 0190";
 /** Made up for the sample farm, like the worker's number. */
 export const SAMPLE_OWNER_PHONE = "+966 55 000 0344";
 const SAMPLE_FARM_NAMES = new Set(["عزبة الصفراء", "Al Safra Ranch"]);
+const SAMPLE_CAMEL_TAGS = ["SA-0141", "SA-0142", "SA-0157", "SA-0163", "SA-0178", "SA-0180", "SA-0102", "SA-0191"];
 
 
 /**
@@ -20,7 +22,7 @@ const SAMPLE_FARM_NAMES = new Set(["عزبة الصفراء", "Al Safra Ranch"])
  * belong to real people. Give the sample ranch today's made-up numbers; any other ranch is left as it is.
  */
 export function withCurrentSampleContacts(ws: Workspace): Workspace {
-  if (!SAMPLE_FARM_NAMES.has(ws.settings.farm.name)) return ws;
+  if (!hasSampleIdentifiers(ws)) return ws;
   if (ws.settings.worker.phone === SAMPLE_WORKER_PHONE && ws.settings.owner.phone === SAMPLE_OWNER_PHONE) return ws;
   return {
     ...ws,
@@ -30,6 +32,30 @@ export function withCurrentSampleContacts(ws: Workspace): Workspace {
       worker: { ...ws.settings.worker, phone: SAMPLE_WORKER_PHONE },
     },
   };
+}
+
+/** Strong identifiers for the disposable demo, including its legacy owner identity. */
+export function hasSampleIdentifiers(ws: Workspace): boolean {
+  if (ws.ownerSetupCompleted) return false;
+  // A marker is written only by the demo factory. The owner setup flow starts from an empty
+  // workspace, so a real completed ranch cannot inherit it just by using familiar contact details.
+  if (typeof ws.demoVersion === "number") return true;
+
+  // Older samples had no marker. Require the farm, the sample worker number, and the complete
+  // seeded camel tag set together; people can reuse a phone number or name independently.
+  const tags = ws.camels.map((camel) => camel.tag).sort();
+  return SAMPLE_FARM_NAMES.has(ws.settings.farm.name)
+    && ws.settings.worker.phone === SAMPLE_WORKER_PHONE
+    && tags.length === SAMPLE_CAMEL_TAGS.length
+    && SAMPLE_CAMEL_TAGS.every((tag) => tags.includes(tag));
+}
+
+/** Locale of the generated sample data; legacy samples can be identified by their ranch name. */
+export function sampleContentLocale(ws: Workspace): Locale | null {
+  if (ws.demoLocale === "ar" || ws.demoLocale === "en") return ws.demoLocale;
+  if (ws.settings.farm.name === "عزبة الصفراء") return "ar";
+  if (ws.settings.farm.name === "Al Safra Ranch") return "en";
+  return null;
 }
 
 export function defaultCriteria(): Criterion[] {
@@ -138,6 +164,8 @@ export function createDemoWorkspace(
   const ownerCall = yesterday.getTime() + 80 * MINUTE;
 
   ws.setupComplete = true;
+  ws.demoVersion = CURRENT_DEMO_VERSION;
+  ws.demoLocale = locale;
   ws.settings.owner = { name: ar ? "عبدالله الدوسري" : "Abdullah Al-Dosari", phone: SAMPLE_OWNER_PHONE };
   ws.settings.farm = {
     name: ar ? "عزبة الصفراء" : "Al Safra Ranch",

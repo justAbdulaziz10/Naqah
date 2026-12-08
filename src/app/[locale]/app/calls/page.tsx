@@ -5,7 +5,7 @@ import { ArrowRight, Check, CheckCircle, Minus, WarningCircle, X } from "@phosph
 import { EmptyState, OutcomeBadge } from "@/components/dashboard/DashboardPrimitives";
 import { GroupLabel, PageHeader } from "@/components/dashboard/PageHeader";
 import { ReportSheet } from "@/components/dashboard/ReportSheet";
-import { callEntries, type CallChain, type CallGroup, type ReportStory } from "@/components/dashboard/callStories";
+import { callEntries, missedBeforeDelivery, type CallChain, type CallGroup, type ReportStory } from "@/components/dashboard/callStories";
 import { useHashTarget } from "@/components/dashboard/useHashTarget";
 import { CALL_ATTEMPTS } from "@/components/dashboard/callStatus";
 import { callKindLabel } from "@/components/dashboard/callLabels";
@@ -16,7 +16,7 @@ import { CallActivity } from "@/components/visuals/CallActivity";
 import { ReportFlow, type FlowStep } from "@/components/visuals/ReportFlow";
 import { Button, ButtonLink, Card, Segmented } from "@/components/ui";
 import { latestReportCall } from "@/domain";
-import { DAY } from "@/domain/clock";
+import { DAY, sameDay } from "@/domain/clock";
 import type { CallLog, Workspace } from "@/domain";
 import { useI18n } from "@/i18n/client";
 import { cn } from "@/lib/cn";
@@ -89,8 +89,12 @@ function StoryRow({ story, worker, onOpen }: { story: ReportStory; worker: strin
   const delivery = story.deliveries.at(-1);
   if (delivery) {
     const done = delivery.find((call) => call.outcome === "completed");
+    // A delivery on a later date says its day, so a morning retry never reads as before the report.
+    const when = (at: string) => (sameDay(at, story.call.at) ? fmt.time(at) : fmt.dateTime(at, { day: undefined, month: undefined }));
+    // Calls that missed before the one that got through stay said, so a retry never hides what failed.
+    const missedBefore = missedBeforeDelivery(story.deliveries, done);
     steps.push(done
-      ? { key: "back", title: worker, detail: v.delivered(fmt.time(done.at)), state: "done" }
+      ? { key: "back", title: worker, detail: missedBefore ? v.deliveredAfter(fmt.number(missedBefore), when(done.at)) : v.delivered(when(done.at)), state: "done" }
       : { key: "back", title: worker, detail: delivery.length >= CALL_ATTEMPTS ? v.deliveryFailed : v.deliveryMissed, state: "missed" });
   }
 

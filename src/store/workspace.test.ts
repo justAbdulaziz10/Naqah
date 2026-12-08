@@ -86,6 +86,7 @@ describe("coalescing workspace storage", () => {
 describe("saved demo migration", () => {
   it("upgrades an untouched old sample to the lived-in ranch", async () => {
     const old = createDemoWorkspace("en", "ultimate");
+    old.demoVersion = 0;
     const migrated = await migratePersistedWorkspace({ workspace: old }, 2);
     expect(migrated.workspace?.setupComplete).toBe(true);
     expect(migrated.workspace?.reports.length).toBe(23);

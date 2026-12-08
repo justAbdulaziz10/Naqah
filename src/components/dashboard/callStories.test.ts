@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createEmptyWorkspace } from "@/domain/seed";
 import type { CallKind, CallLog } from "@/domain/types";
-import { callEntries } from "./callStories";
+import { callEntries, missedBeforeDelivery } from "./callStories";
 
 let n = 0;
 const call = (kind: CallKind, minute: number, over: Partial<CallLog> = {}): CallLog => ({
@@ -19,6 +19,18 @@ const call = (kind: CallKind, minute: number, over: Partial<CallLog> = {}): Call
 });
 
 describe("callEntries", () => {
+  it("attributes misses only to the delivery chain that contains the successful call", () => {
+    const earlierChain = [
+      call("worker_instruction", 5, { attempt: 1, outcome: "no_answer", ticketId: "t1" }),
+      call("worker_instruction", 25, { attempt: 2, outcome: "no_answer", ticketId: "t1" }),
+    ];
+    const successfulChain = [
+      call("worker_instruction", 35, { attempt: 1, outcome: "no_answer", ticketId: "t2" }),
+      call("worker_instruction", 55, { attempt: 2, outcome: "completed", ticketId: "t2" }),
+    ];
+    expect(missedBeforeDelivery([earlierChain, successfulChain], successfulChain[1])).toBe(1);
+  });
+
   it("tells a report as one story: the report, the owner's briefing and the instruction passed back", () => {
     const ws = createEmptyWorkspace("ultimate");
     ws.reports.push({ id: "r1", at: new Date(Date.UTC(2026, 10, 7, 14, 0)).toISOString(), callId: "x", answers: [], findings: [] });

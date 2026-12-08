@@ -19,6 +19,9 @@ describe("report call schedule", () => {
   it("needs a day and a time on Basic, only a time on Ultimate", () => {
     expect(isCompleteCallSchedule("basic", { day: 4, time: "17:00" })).toBe(true);
     expect(isCompleteCallSchedule("basic", { day: null, time: "17:00" })).toBe(false);
+    expect(isCompleteCallSchedule("basic", { day: -1 as never, time: "17:00" })).toBe(false);
+    expect(isCompleteCallSchedule("basic", { day: 7 as never, time: "17:00" })).toBe(false);
+    expect(isCompleteCallSchedule("basic", { day: 1.5 as never, time: "17:00" })).toBe(false);
     expect(isCompleteCallSchedule("basic", { day: 4, time: "" })).toBe(false);
     expect(isCompleteCallSchedule("ultimate", { day: null, time: "06:30" })).toBe(true);
     expect(isCompleteCallSchedule("ultimate", { day: null, time: "25:00" })).toBe(false);

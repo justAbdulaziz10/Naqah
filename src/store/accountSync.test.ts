@@ -510,6 +510,7 @@ describe("account mode", () => {
 
   it("drops the farm and restores the demo when the session ends", async () => {
     const demo = createDemoWorkspace("en", "basic");
+    demo.demoVersion = 0;
     stored = JSON.stringify({ state: { workspace: demo }, version: 1 });
     const { sync, api, useAccountState, useWorkspaceStore } = await setup(farm());
     await sync.open();

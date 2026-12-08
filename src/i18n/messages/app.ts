@@ -224,7 +224,7 @@ export const app = defineMessages({
       female: "Female camel",
       male: "Male camel",
       age: "Age in years",
-      ageYears: (age: string) => `${age} years`,
+      ageYears: (age: string) => (Number(age) === 0 ? "Under a year" : Number(age) === 1 ? "1 year" : `${age} years`),
       ageUnknown: "Age not recorded",
       health: "Health",
       healthNote: "Health note",
@@ -261,7 +261,7 @@ export const app = defineMessages({
         needsMany: (who: string) => `${who} need attention`,
         manyWho: (count: string) => `${count} camels`,
         well: (count: string) => (count === "1" ? "1 is well" : `${count} are well`),
-        noNews: (count: string) => `no news yet on ${count}`,
+        noNews: (count: string) => (count === "1" ? "1 has no news yet" : `no news yet on ${count}`),
         nothing: "Nothing needs attention",
         join: "; ",
         oneWell: (name: string) => `${name} is well`,
@@ -616,6 +616,7 @@ export const app = defineMessages({
       age: "العمر بالسنوات",
       ageYears: (age: string) => {
         const years = Number(age);
+        if (years === 0) return "أقل من سنة";
         if (years === 1) return "سنة واحدة";
         if (years === 2) return "سنتين";
         return years >= 3 && years <= 10 ? `${age} سنوات` : `${age} سنة`;
@@ -656,7 +657,7 @@ export const app = defineMessages({
         needsMany: (who: string) => `${who} يحتاجون متابعة`,
         manyWho: (count: string) => `${count} من الحلال`,
         well: (count: string) => `${count} بخير`,
-        noNews: (count: string) => `${count} ما وصل عنها خبر`,
+        noNews: (count: string) => (count === "1" ? "وحدة ما وصل عنها خبر" : `${count} ما وصل عنها خبر`),
         nothing: "ما فيه شي يحتاج متابعة",
         join: "، و",
         oneWell: (name: string) => `${name} بخير`,
