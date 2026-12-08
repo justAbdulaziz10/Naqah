@@ -1,4 +1,3 @@
-import { Suspense } from "react";
 import { AuthNavigation } from "@/components/auth/AuthNavigation";
 import type { Locale } from "@/domain/types";
 import { CamelMarkSymbol } from "@/components/brand/CamelMark";
@@ -78,7 +77,7 @@ export function NightLanding({ locale }: { locale: Locale }) {
       </header>
 
       <main id="main" tabIndex={-1} className="outline-none">
-        <Suspense fallback={null}><AccountsPausedNotice text={common.demo.accountsPaused} /></Suspense>
+        <AccountsPausedNotice text={common.demo.accountsPaused} demo={common.demo.accountsPausedDemo} demoHref={prefix("/app")} />
         <NightHero locale={locale} />
         <CallDimension locale={locale} />
         <RanchDiorama locale={locale} />

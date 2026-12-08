@@ -54,7 +54,8 @@ export const common = defineMessages({
       sampleConfirmCancel: "Keep my details",
       openSampleRanch: "Open the sample ranch",
       continueSetup: "Continue setup",
-      accountsPaused: "Accounts are paused for now — explore the demo",
+      accountsPaused: "Accounts are paused for now.",
+      accountsPausedDemo: "Explore the demo",
     },
     footer: {
       rights: "© 2026 NAQAH",
@@ -124,7 +125,8 @@ export const common = defineMessages({
       sampleConfirmCancel: "خلّ بياناتي",
       openSampleRanch: "افتح العزبة التجريبية",
       continueSetup: "كمّل تجهيز عزبتك",
-      accountsPaused: "الحسابات متوقفة مؤقتًا — جرّب العرض التجريبي",
+      accountsPaused: "الحسابات متوقفة مؤقتًا.",
+      accountsPausedDemo: "جرّب العرض التجريبي",
     },
     footer: {
       rights: "© 2026 ناقة",

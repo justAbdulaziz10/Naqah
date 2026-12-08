@@ -567,7 +567,7 @@ export const app = defineMessages({
       answerCalm: (worker: string) => `كل شي تمام، حسب تقرير ${worker}`,
       answerPartial: (worker: string) => `ما فيه ملاحظات، بس بعض أجوبة ${worker} غير معروفة`,
       answerCalmOld: (worker: string) => `ما فيه ملاحظات في آخر تقرير من ${worker}`,
-      moreBelow: (count: number) => (count === 1 ? "وفيه أمر ثاني تحت" : count === 2 ? "وفيه أمرين ثانيين تحت" : `وفيه ${count} أمور ثانية تحت`),
+      moreBelow: (count: number) => (count === 1 ? "وفيه شي ثاني تحت" : count === 2 ? "وفيه شيئين ثانيين تحت" : `وفيه ${count} أشياء ثانية تحت`),
       fromReport: (worker: string) => `تقرير ${worker}`,
       lastVerified: "آخر تقرير مؤكد",
       callsYou: "ناقة تتصل عليك",
@@ -673,7 +673,7 @@ export const app = defineMessages({
     tasks2: {
       stepsLabel: (asked: string, reminded: string, confirmed: string) => `أُعطيت ${asked}؛ التذكير ${reminded}؛ التأكيد ${confirmed}`,
       asked: "أُعطيت",
-      reminded: "ذُكّر",
+      reminded: "انذكر له",
       confirmed: "أُكّدت",
       notYet: "لسا",
       done: "تم",
