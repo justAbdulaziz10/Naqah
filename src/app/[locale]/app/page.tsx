@@ -6,6 +6,7 @@ import { useState } from "react";
 import { CamelSheet } from "@/components/dashboard/CamelSheet";
 import { ReportSheet } from "@/components/dashboard/ReportSheet";
 import { SectionIntro, TryIt } from "@/components/guide/TryIt";
+import { TourOfferInline } from "@/components/guide/Tour";
 import { EmergencyStrip } from "@/components/dashboard/EmergencyStrip";
 import { EstateCalls, NextCallsLine } from "@/components/dashboard/EstateCalls";
 import { EstateHeader, type EstateTone } from "@/components/dashboard/EstateHeader";
@@ -122,12 +123,15 @@ export default function OverviewPage() {
       <EstateHeader name={estateName} answer={answer} tone={tone} provenance={provenance} call={<CallBar ws={ws} worker={worker} now={now} />} rhythm={rhythm} next={nextBlock} summary={summary} />
 
       {account ? null : (
-        <SectionIntro
-          className="-mt-1"
-          action={tryCamel || latestReport ? <TryIt label={tryCamel ? g.try(tryCamel.name) : g.tryReport} onTry={() => setTrying(tryCamel ? "camel" : "report")} /> : null}
-        >
-          {g.intro(worker)}
-        </SectionIntro>
+        <div className="-mt-1 flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+          <SectionIntro
+            className="mt-0"
+            action={tryCamel || latestReport ? <TryIt label={tryCamel ? g.try(tryCamel.name) : g.tryReport} onTry={() => setTrying(tryCamel ? "camel" : "report")} /> : null}
+          >
+            {g.intro(worker)}
+          </SectionIntro>
+          <TourOfferInline />
+        </div>
       )}
 
       <CallSetupStatus ws={ws} />

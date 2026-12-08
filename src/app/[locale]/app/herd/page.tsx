@@ -184,6 +184,8 @@ export default function HerdPage() {
         if (attention.length <= 3) names = attention.map((camel) => camel.name);
         parts.push(needs(names.length ? NAMES : a.manyWho(fmt.number(attention.length)), attention.length > 1, attention[0].sex === "male"));
         if (healthy) parts.push(a.well(fmt.number(healthy)));
+        // A camel with no news is never folded into "well": the sentence still accounts for every named camel.
+        if (unknown) parts.push(a.noNews(fmt.number(unknown)));
       } else {
         if (!unknown) parts.push(a.nothing);
         if (healthy) parts.push(a.well(fmt.number(healthy)));

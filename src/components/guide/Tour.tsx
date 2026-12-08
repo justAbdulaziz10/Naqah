@@ -89,6 +89,28 @@ const cardClass =
   "naqah-tour-card fixed inset-x-4 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-50 rounded-[var(--radius-card)] border border-stone bg-cream p-5 text-espresso shadow-lift sm:inset-x-auto sm:end-6 sm:w-[23rem] lg:bottom-6 lg:end-8";
 
 /**
+ * The offer as one quiet row in the Overview's flow, from tablet width up: it fills the empty end of the
+ * intro line, so it covers neither the estate header nor a «جرّبها» control. Phones keep the card above the tabs.
+ */
+export function TourOfferInline({ className }: { className?: string }) {
+  const { m } = useI18n();
+  const g = m.app.guide.tour;
+  const ws = useWorkspace();
+  const account = useIsAccount();
+  const { step, offer, start, end } = useTour();
+  if (!ws || account || step !== null || !offer || !isSampleRanch(ws)) return null;
+  return (
+    <section aria-labelledby="tour-offer-inline" className={`naqah-tour-card flex flex-wrap items-center gap-x-3 gap-y-1 rounded-full border border-stone bg-cream py-1 ps-4 pe-1 text-espresso max-sm:hidden ${className ?? ""}`}>
+      <h2 id="tour-offer-inline" className="text-sm font-semibold">{g.offer}</h2>
+      <div className="flex items-center gap-1">
+        <Button size="sm" onClick={start}>{g.start}</Button>
+        <Button size="sm" variant="ghost" onClick={() => end("dismissed")}>{g.later}</Button>
+      </div>
+    </section>
+  );
+}
+
+/**
  * The optional quick tour of the sample ranch: offered once, quietly, then a card that walks through
  * the sections and rings what each stop talks about. Demo only; remembered in this browser.
  */
@@ -182,7 +204,8 @@ export function Tour() {
     return (
       <>
       {announcer}
-      <section aria-labelledby="tour-offer" className={`${cardClass} max-sm:flex max-sm:items-center max-sm:gap-2 max-sm:py-2.5 max-sm:pe-2 max-sm:ps-4`}>
+      {/* From tablet width up the offer sits in the page beside the Overview intro (TourOfferInline), so it never covers the header. */}
+      <section aria-labelledby="tour-offer" className={`${cardClass} sm:hidden max-sm:flex max-sm:items-center max-sm:gap-2 max-sm:py-2.5 max-sm:pe-2 max-sm:ps-4`}>
         <div className="min-w-0 max-sm:flex-1">
           <h2 id="tour-offer" className="text-[1.0625rem] font-semibold max-sm:text-[0.9375rem] max-sm:leading-snug">{g.offer}</h2>
           <p className="mt-1 text-sm leading-relaxed text-muted max-sm:sr-only">{g.offerBody}</p>
