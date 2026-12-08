@@ -41,10 +41,12 @@ export const useTour = create<TourState>()((set) => ({
   setOffer: (offer) => set({ offer }),
 }));
 
-/** A quiet link that starts the tour again (Settings → demo). */
+/** A quiet link that starts the tour again (Settings → demo). Only on the sample ranch, which the tour describes. */
 export function TourRestart({ className }: { className?: string }) {
   const { m } = useI18n();
   const start = useTour((state) => state.start);
+  const ws = useWorkspace();
+  if (!isSampleRanch(ws)) return null;
   return (
     <button type="button" onClick={start} className={className ?? "inline-flex min-h-11 items-center text-sm font-semibold text-brown underline decoration-stone underline-offset-4 hover:decoration-brown focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brown"}>
       {m.app.guide.tour.restart}

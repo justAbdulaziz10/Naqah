@@ -5,7 +5,7 @@ export const app = defineMessages({
   en: {
     guide: {
       overview: {
-        intro: (worker: string) => `Home answers first: how the ranch is from ${worker}'s latest report, and when NAQAH calls next.`,
+        intro: (worker: string) => `Your ranch at a glance, from ${worker}'s latest report.`,
         try: (camel: string) => `Open ${camel}'s record`,
         tryReport: "Open the latest report",
       },
@@ -395,7 +395,7 @@ export const app = defineMessages({
   ar: {
     guide: {
       overview: {
-        intro: (worker: string) => `الرئيسية تجاوبك أول: حال العزبة من آخر تقرير قاله ${worker}، ومتى تتصل ناقة بعدها.`,
+        intro: (worker: string) => `خلاصة عزبتك من آخر تقرير قاله ${worker}.`,
         try: (camel: string) => `افتح ملف ${camel}`,
         tryReport: "افتح آخر تقرير",
       },
