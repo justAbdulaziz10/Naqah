@@ -28,7 +28,7 @@ import { Button, ButtonLink, ConfirmDialog, Toaster } from "@/components/ui";
 import { openTaskTickets } from "@/domain/rules";
 import { useI18n } from "@/i18n/client";
 import { cn } from "@/lib/cn";
-import { useIsAccount, useNow, useWorkspaceStore } from "@/store/workspace";
+import { shouldRefreshSample, useIsAccount, useNow, useWorkspaceStore } from "@/store/workspace";
 import { LocaleSwitcher } from "./LocaleSwitcher";
 import { LoadingShell } from "./StateShells";
 import { ACCOUNT_DATA, getStartedPath } from "@/components/entry/paths";
@@ -73,7 +73,11 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!hydrated || account) return;
-    if (!ws || !ws.setupComplete) {
+    if (ws && shouldRefreshSample(ws, locale)) {
+      if (seedingDemo.current) return;
+      seedingDemo.current = true;
+      void startDemo(locale, ws.settings.plan).finally(() => { seedingDemo.current = false; });
+    } else if (!ws || !ws.setupComplete) {
       if (ws) preserveLegacyOnboardingDraft(ws);
       if (seedingDemo.current) return;
       seedingDemo.current = true;

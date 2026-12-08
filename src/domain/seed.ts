@@ -13,6 +13,8 @@ export const SAMPLE_WORKER_PHONE = "+966 50 000 0190";
 /** Made up for the sample farm, like the worker's number. */
 export const SAMPLE_OWNER_PHONE = "+966 55 000 0344";
 const SAMPLE_FARM_NAMES = new Set(["عزبة الصفراء", "Al Safra Ranch"]);
+const SAMPLE_OWNER_NAMES = new Set(["عبدالله الدوسري", "Abdullah Al-Dosari", "Mohammed Bin Shamlan"]);
+const SAMPLE_WORKER_NAMES = new Set(["أحمد", "Ahmed"]);
 
 
 /**
@@ -30,6 +32,15 @@ export function withCurrentSampleContacts(ws: Workspace): Workspace {
       worker: { ...ws.settings.worker, phone: SAMPLE_WORKER_PHONE },
     },
   };
+}
+
+/** Strong identifiers for the disposable demo, including its legacy owner identity. */
+export function hasSampleIdentifiers(ws: Workspace): boolean {
+  const knownPerson = SAMPLE_OWNER_NAMES.has(ws.settings.owner.name) || SAMPLE_WORKER_NAMES.has(ws.settings.worker.name);
+  const samplePhone = ws.settings.worker.phone === SAMPLE_WORKER_PHONE || ws.settings.owner.phone === SAMPLE_OWNER_PHONE;
+  return samplePhone
+    || (SAMPLE_FARM_NAMES.has(ws.settings.farm.name) && knownPerson)
+    || (SAMPLE_OWNER_NAMES.has(ws.settings.owner.name) && SAMPLE_WORKER_NAMES.has(ws.settings.worker.name));
 }
 
 export function defaultCriteria(): Criterion[] {

@@ -1,4 +1,4 @@
-import { createDemoWorkspace, createEmptyWorkspace } from "@/domain/seed";
+import { createDemoWorkspace, createEmptyWorkspace, hasSampleIdentifiers } from "@/domain/seed";
 import type { Locale, Plan, Workspace } from "@/domain/types";
 
 /** Sample values for onboarding, without a prior report or demo activity. */
@@ -68,8 +68,5 @@ export function hasOwnSetupData(ws: Workspace | null): boolean {
 /** True when the ranch is the sample one (by its name and worker), whatever has happened on it since. */
 export function isSampleRanch(ws: Workspace | null): boolean {
   if (!ws) return false;
-  return (["ar", "en"] as const).some((locale) => {
-    const sample = createDemoWorkspace(locale, ws.settings.plan).settings;
-    return sample.farm.name === ws.settings.farm.name && sample.worker.phone === ws.settings.worker.phone;
-  });
+  return hasSampleIdentifiers(ws);
 }

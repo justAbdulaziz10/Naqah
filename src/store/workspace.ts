@@ -10,10 +10,11 @@
 import { useEffect, useState } from "react";
 import { create } from "zustand";
 import { persist, type PersistStorage, type StorageValue } from "zustand/middleware";
-import { createEmptyWorkspace, nowFor, retainDemoHistory, withCurrentSampleContacts, type Locale, type Plan, type Workspace } from "@/domain";
+import { createEmptyWorkspace, isCompleteCallSchedule, nowFor, retainDemoHistory, type Locale, type Plan, type Workspace } from "@/domain";
+import { CURRENT_DEMO_VERSION } from "@/domain/sampleVersion";
 import { isAccountWorkspace } from "@/lib/account/types";
 import { ACCOUNT_DATA } from "@/components/entry/paths";
-import { hasOwnSetupData, isSampleRanch } from "@/components/setup/draft";
+import { isSampleRanch } from "@/components/setup/draft";
 
 interface WorkspaceState {
   workspace: Workspace | null;
@@ -32,16 +33,26 @@ interface WorkspaceState {
 
 type Persisted = { workspace: Workspace | null };
 
-/** Upgrades only untouched sample workspaces; edited browser data remains available to its owner. */
+/** Rebuild a sample if it is stale, incomplete, or written for the other UI locale. */
+export function shouldRefreshSample(workspace: Workspace | null, locale: Locale): boolean {
+  if (!workspace || !isSampleRanch(workspace)) return false;
+  return workspace.demoVersion !== CURRENT_DEMO_VERSION
+    || !workspace.setupComplete
+    || workspace.settings.worker.language !== locale
+    || !isCompleteCallSchedule(workspace.settings.plan, workspace.settings.callSchedule)
+    || !isCompleteCallSchedule(workspace.settings.plan, workspace.settings.ownerCallSchedule);
+}
+
+/** Stale demo data is disposable; visitor-owned workspaces are never replaced here. */
 export async function migratePersistedWorkspace(persisted: unknown, version: number): Promise<Persisted> {
+  void version; // Current upgrades are identified by each workspace's demoVersion marker.
   const state = persisted as Persisted;
   if (!state?.workspace) return state;
-  let workspace = version < 2 ? withCurrentSampleContacts(state.workspace) : state.workspace;
-  if (version < 3 && isSampleRanch(workspace) && !hasOwnSetupData(workspace)
-    && (!workspace.setupComplete || workspace.reports.length < (workspace.settings.plan === "ultimate" ? 23 : 3))) {
+  let workspace = state.workspace;
+  const locale = workspace.settings.worker.language === "en" ? "en" : "ar";
+  if (shouldRefreshSample(workspace, locale)) {
     const { createLivedInDemoWorkspace } = await import("@/domain/demoHistory");
-    const locale = workspace.settings.worker.language === "en" ? "en" : "ar";
-    workspace = withCurrentSampleContacts(createLivedInDemoWorkspace(locale, workspace.settings.plan, new Date()));
+    workspace = createLivedInDemoWorkspace(locale, workspace.settings.plan, new Date());
   }
   return { ...state, workspace };
 }
@@ -205,8 +216,8 @@ export const useWorkspaceStore = create<WorkspaceState>()(
     }),
     {
       name: "naqah-workspace-v1",
-      // 2: sample ranches get today's made-up phone numbers. 3: untouched older samples get full history.
-      version: 3,
+      // 4: refresh stale/incomplete sample ranches without replacing visitor-owned workspaces.
+      version: 4,
       storage: coalescingStorage,
       partialize: (s) => ({ workspace: s.workspace }),
       // Future Workspace versions: transform `persisted` here instead of discarding it.
