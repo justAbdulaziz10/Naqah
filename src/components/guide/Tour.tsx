@@ -20,8 +20,36 @@ interface TourState {
   offer: boolean;
   start: () => void;
   go: (step: number) => void;
-  end: (memory: TourMemory) => void;
+  /** `restoreFocus: false` when the closing action moves focus itself (plays the call, opens set-up). */
+  end: (memory: TourMemory, options?: { restoreFocus?: boolean }) => void;
   setOffer: (offer: boolean) => void;
+}
+
+// What started the tour (the offer's Start or "Take the tour again"), so closing it hands focus back.
+let opener: HTMLElement | null = null;
+
+/** Puts focus back where the visitor was, or on the page title when that control is gone. */
+function restoreFocus() {
+  const active = document.activeElement;
+  const card = document.querySelector(".naqah-tour-card");
+  // Only when focus was in the card (or already lost): never pull it away from where the visitor moved it.
+  if (active && active !== document.body && !card?.contains(active)) return;
+  const back = opener;
+  opener = null;
+  let frames = 0;
+  const land = () => {
+    const now = document.activeElement;
+    // Wait for the card to leave the page (a few frames at most), then move focus only if it was lost with it.
+    if (now && document.querySelector(".naqah-tour-card")?.contains(now) && frames++ < 30) return void requestAnimationFrame(land);
+    if (now && now !== document.body && now.isConnected && !now.closest(".naqah-tour-card")) return;
+    // A page left behind can stay in the document, hidden, so only a control that is on screen counts.
+    const shown = (element: HTMLElement | null | undefined) => (element?.isConnected && element.getClientRects().length > 0 ? element : null);
+    const target = shown(back) ?? [...document.querySelectorAll<HTMLElement>("main h1"), document.getElementById("main")].find((element) => shown(element));
+    if (!target) return;
+    if (!target.matches("a, button, input, select, textarea, [tabindex]")) target.setAttribute("tabindex", "-1");
+    target.focus();
+  };
+  requestAnimationFrame(land);
 }
 
 export const useTour = create<TourState>()((set) => ({
@@ -29,13 +57,16 @@ export const useTour = create<TourState>()((set) => ({
   offer: false,
   // Starting counts as taking it: the offer never returns, even if the visitor wanders off mid-tour.
   start: () => {
+    opener = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null;
     writeTourMemory("done");
     set({ step: 0, offer: false });
   },
   go: (step) => set({ step }),
-  end: (memory) => {
+  end: (memory, options) => {
     writeTourMemory(memory);
     clearSpotlight();
+    if (options?.restoreFocus === false) opener = null;
+    else restoreFocus();
     set({ step: null, offer: false });
   },
   setOffer: (offer) => set({ offer }),
@@ -140,11 +171,17 @@ export function Tour() {
 
   if (!enabled) return null;
 
+  // The offer belongs to the first look at the ranch. Elsewhere it would sit on top of the page the
+  // visitor chose to explore on their own; it comes back on Overview until it is answered.
+  const offered = step === null && offer && sample && pathname === href("/app");
+  // A polite live region that is already on the page, so the offer is announced without taking focus.
+  const announcer = <p role="status" className="sr-only">{offered ? g.offer : ""}</p>;
+
   if (step === null) {
-    // The offer belongs to the first look at the ranch. Elsewhere it would sit on top of the page the
-    // visitor chose to explore on their own; it comes back on Overview until it is answered.
-    if (!offer || !sample || pathname !== href("/app")) return null;
+    if (!offered) return <>{announcer}</>;
     return (
+      <>
+      {announcer}
       <section aria-labelledby="tour-offer" className={`${cardClass} max-sm:flex max-sm:items-center max-sm:gap-2 max-sm:py-2.5 max-sm:pe-2 max-sm:ps-4`}>
         <div className="min-w-0 max-sm:flex-1">
           <h2 id="tour-offer" className="text-[1.0625rem] font-semibold max-sm:text-[0.9375rem] max-sm:leading-snug">{g.offer}</h2>
@@ -159,10 +196,11 @@ export function Tour() {
           </button>
         </div>
       </section>
+      </>
     );
   }
 
-  if (!stop) return null;
+  if (!stop) return <>{announcer}</>;
   const index = Math.min(step, stops.length - 1);
   const copy = g.stops[stop.key];
   const worker = ws?.settings.worker.name.trim() || m.app.overview.unnamedWorker;
@@ -175,6 +213,8 @@ export function Tour() {
   };
 
   return (
+    <>
+    {announcer}
     <section role="dialog" aria-modal="false" aria-labelledby="tour-title" aria-describedby="tour-body" className={cardClass} key={stop.key}>
       <div className="flex items-start justify-between gap-3">
         <p className="ltr-nums pt-0.5 text-xs font-semibold tabular-nums text-muted">{g.progress(index + 1, stops.length)}</p>
@@ -187,13 +227,13 @@ export function Tour() {
       <div className="mt-4 flex flex-wrap items-center gap-2">
         {last ? (
           <>
-            <ButtonLink href={getStartedPath(locale)} prefetch={false} size="sm" onClick={() => end("done")}>{m.common.demo.setUp}</ButtonLink>
+            <ButtonLink href={getStartedPath(locale)} prefetch={false} size="sm" onClick={() => end("done", { restoreFocus: false })}>{m.common.demo.setUp}</ButtonLink>
             <Button size="sm" variant="ghost" onClick={() => end("done")}>{g.finish}</Button>
           </>
         ) : stop.key === "lab" ? (
           <>
             {/* The stop's own action: plays the call right away, so the card never sits over the phone's button. */}
-            <Button size="sm" onClick={() => { end("done"); document.querySelector<HTMLButtonElement>("[data-try-button]")?.click(); }}>{g.play}</Button>
+            <Button size="sm" onClick={() => { end("done", { restoreFocus: false }); document.querySelector<HTMLButtonElement>("[data-try-button]")?.click(); }}>{g.play}</Button>
             <Button size="sm" variant="ghost" onClick={next}>{g.next}</Button>
             <Button size="sm" variant="ghost" onClick={() => go(index - 1)}>{g.back}</Button>
           </>
@@ -205,5 +245,6 @@ export function Tour() {
         )}
       </div>
     </section>
+    </>
   );
 }

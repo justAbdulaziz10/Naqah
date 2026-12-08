@@ -17,6 +17,14 @@ li.naqah-spot {
   outline-offset: 8px;
   border-radius: 0.5rem;
 }
+/* The week strip's captions sit on its edge; ring it from outside so "وصل 5:08 م" never touches the line. */
+[data-tour="week"].naqah-spot {
+  box-shadow: none;
+  outline: 2px solid var(--spot);
+  outline-offset: 6px;
+  border-radius: 1rem;
+  border-top-color: transparent;
+}
 @keyframes naqah-spot-in {
   from {
     opacity: 0.4;

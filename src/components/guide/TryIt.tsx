@@ -33,7 +33,8 @@ export function TryIt({ label, onTry, tone = "paper", disabled, className }: {
       disabled={disabled}
       data-try-button
       className={cn(
-        "naqah-press -mx-1 inline-flex min-h-11 items-center gap-2 rounded-lg px-1 text-[0.9375rem] font-semibold underline decoration-1 underline-offset-[5px] focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-60",
+        // Clear of the phone's sticky top bar and tab bar whenever focus or a scroll brings it into view.
+        "naqah-press -mx-1 inline-flex scroll-mt-20 scroll-mb-24 min-h-11 items-center gap-2 rounded-lg px-1 text-[0.9375rem] font-semibold underline decoration-1 underline-offset-[5px] focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-60",
         tone === "dusk"
           ? "text-[#e9c48c] decoration-[#e9c48c]/40 hover:decoration-[#e9c48c] focus-visible:outline-[#e9c48c]"
           : "text-brown decoration-sand hover:decoration-brown focus-visible:outline-brown",

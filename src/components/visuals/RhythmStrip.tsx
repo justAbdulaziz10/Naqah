@@ -112,7 +112,7 @@ export function RhythmStrip({ slots, weekly, now, planned = false, className }: 
       <ol
         ref={scroller}
         aria-hidden
-        className="naqah-scroll-x -mx-5 flex snap-x snap-mandatory overflow-x-auto px-5 pb-1 sm:mx-0 sm:grid sm:snap-none sm:overflow-visible sm:px-0"
+        className="naqah-scroll-x -mx-5 flex snap-x snap-mandatory overflow-x-auto px-5 pb-2 sm:mx-0 sm:pb-1 sm:grid sm:snap-none sm:overflow-visible sm:px-0"
         style={{ gridTemplateColumns: `repeat(${slots.length}, minmax(0, 1fr))` }}
       >
         {slots.map((slot, index) => {
