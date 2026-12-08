@@ -531,7 +531,8 @@ const commands = {
     let reason;
     try {
       await page.goto(`${BASE}/${LOCALE}/app`, { waitUntil: "networkidle" });
-      const offer = page.locator("#tour-offer");
+      // Phones show the offer card (#tour-offer); wider screens show it inline beside the intro (#tour-offer-inline).
+      const offer = page.locator("#tour-offer, #tour-offer-inline").locator("visible=true").first();
       await offer.waitFor({ state: "visible", timeout: 10_000 });
       check("tour offer appears on a fresh sample", await offer.isVisible());
       await page.keyboard.press("Escape");
@@ -554,7 +555,7 @@ const commands = {
       check("Escape closes the restarted tour", (await memory())?.state === "done", await memory());
       await page.reload({ waitUntil: "networkidle" });
       await page.waitForTimeout(1500);
-      check("completed tour stays hidden after reload", await page.locator("#tour-offer").count() === 0);
+      check("completed tour stays hidden after reload", await page.locator("#tour-offer, #tour-offer-inline").count() === 0);
       await page.screenshot({ path: `${dir}/settings-after-tour.png`, fullPage: true });
     } catch (error) { reason = String(error?.message ?? error).split("\n")[0]; }
     await b.close();
