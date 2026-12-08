@@ -1,12 +1,13 @@
 "use client";
 
 import { DotsNine, MicrophoneSlash, PhoneDisconnect, Plus, SpeakerHigh, VideoCamera, X } from "@phosphor-icons/react";
-import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
 import { Field, Input } from "@/components/ui/Field";
 import type { Workspace } from "@/domain";
 import { nowFor } from "@/domain/clock";
 import { upcomingReportCall } from "@/domain/schedule";
+import { reportCallRuns } from "@/domain/reportCalls";
 import type { AnswerInput, CallSession } from "@/domain/conversation/engine";
 import { useI18n } from "@/i18n/client";
 import { useCallVoice } from "@/lib/callAudio";
@@ -14,7 +15,7 @@ import { cn } from "@/lib/cn";
 import { CallKey } from "@/components/visuals/CallKey";
 import { PhoneFrame, statusClock } from "@/components/visuals/PhoneFrame";
 import { IncomingKeys } from "./LabCallPreview";
-import { scenarioMessageKey, type PickerScenario } from "./labStore";
+import { scenarioMessageKey, useLabCall, type PickerScenario } from "./labStore";
 
 function subscribeNothing() { return () => {}; }
 const voiceAvailable = () => typeof window !== "undefined" && "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
@@ -114,7 +115,8 @@ export function PhoneStage({
   const latestSpeaker = session?.turns[turnCount - 1]?.speaker;
   const reducedMotion = useSyncExternalStore(subscribeReducedMotion, reducedMotionPreference, () => false);
   const voiceSupported = useSyncExternalStore(subscribeNothing, voiceAvailable, () => false);
-  const [speakLines, setSpeakLines] = useState(false);
+  const speakLines = useLabCall((state) => state.speak);
+  const setSpeakLines = useCallback((speak: boolean) => useLabCall.getState().patch({ speak }), []);
   const [input, setInput] = useState("");
   const [inputError, setInputError] = useState(false);
   const transcriptRef = useRef<HTMLDivElement>(null);
@@ -184,13 +186,17 @@ export function PhoneStage({
       ? m.lab.phone.nextCall(fmt.dateTime(nextCall, { weekday: "short", day: undefined, month: undefined, hour: "numeric", minute: "2-digit", hour12: true }))
       : m.lab.scenarios[scenarioMessageKey(selected)].detail;
   const conversationActive = Boolean(session && !session.done && session.scenario !== "emergency");
+  const reportRun = session?.scenario === "report_call"
+    ? reportCallRuns(ws).find((run) => run.id === session.data.reportCallId)
+    : null;
+  const connected = conversationActive && (session?.scenario !== "report_call" || reportRun?.state === "answered");
   const inputMode = session?.inputMode ?? "none";
   const typing = Boolean(session && session.turns.length > revealedCount);
   const interactionReady = conversationActive && !typing;
   const showTextInput = interactionReady && (inputMode === "text" || inputMode === "number" || inputMode === "time");
 
   const clock = statusClock(fmt.time(nowFor(ws, timerNow)));
-  const status = conversationActive ? m.lab.phone.calling : session?.done ? m.lab.phone.callEnded : m.lab.phone.callReady;
+  const status = connected ? m.lab.phone.connected : conversationActive ? m.lab.phone.calling : session?.done ? m.lab.phone.callEnded : m.lab.phone.callReady;
 
   const keys = m.lab.phone.keys;
   const active = Boolean(session && !session.done && session.scenario !== "emergency");
@@ -205,7 +211,7 @@ export function PhoneStage({
         <p className="naqah-name text-2xl font-semibold leading-tight text-white">{caller.name}</p>
         <p className={cn("naqah-name mt-0.5 text-sm text-muted", !caller.naqah && "ltr-nums")}>{caller.subtitle}</p>
         <p className="mt-1 inline-flex flex-wrap items-center justify-center gap-x-1.5 text-xs text-muted">
-          <span className={cn("size-1.5 shrink-0 rounded-full", conversationActive ? "bg-ok" : session?.done ? "bg-faint" : "bg-gold")} aria-hidden />
+          <span className={cn("size-1.5 shrink-0 rounded-full", connected ? "bg-ok" : session?.done ? "bg-faint" : "bg-gold")} aria-hidden />
           <span>{status}</span>
           <span aria-hidden>·</span>
           <span>{stageLine}</span>

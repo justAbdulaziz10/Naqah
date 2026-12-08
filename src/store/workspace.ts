@@ -12,6 +12,8 @@ import { create } from "zustand";
 import { persist, type PersistStorage, type StorageValue } from "zustand/middleware";
 import { createEmptyWorkspace, nowFor, retainDemoHistory, withCurrentSampleContacts, type Locale, type Plan, type Workspace } from "@/domain";
 import { isAccountWorkspace } from "@/lib/account/types";
+import { ACCOUNT_DATA } from "@/components/entry/paths";
+import { hasOwnSetupData, isSampleRanch } from "@/components/setup/draft";
 
 interface WorkspaceState {
   workspace: Workspace | null;
@@ -30,6 +32,20 @@ interface WorkspaceState {
 
 type Persisted = { workspace: Workspace | null };
 
+/** Upgrades only untouched sample workspaces; edited browser data remains available to its owner. */
+export async function migratePersistedWorkspace(persisted: unknown, version: number): Promise<Persisted> {
+  const state = persisted as Persisted;
+  if (!state?.workspace) return state;
+  let workspace = version < 2 ? withCurrentSampleContacts(state.workspace) : state.workspace;
+  if (version < 3 && isSampleRanch(workspace) && !hasOwnSetupData(workspace)
+    && (!workspace.setupComplete || workspace.reports.length < (workspace.settings.plan === "ultimate" ? 23 : 3))) {
+    const { createLivedInDemoWorkspace } = await import("@/domain/demoHistory");
+    const locale = workspace.settings.worker.language === "en" ? "en" : "ar";
+    workspace = withCurrentSampleContacts(createLivedInDemoWorkspace(locale, workspace.settings.plan, new Date()));
+  }
+  return { ...state, workspace };
+}
+
 /** Outcome of the latest browser write. Kept apart from the workspace store, whose every change is itself written. */
 export type SaveStatus = "idle" | "saved" | "failed";
 export const useSaveStatus = create<{ status: SaveStatus }>(() => ({ status: "idle" }));
@@ -41,7 +57,7 @@ export const useSaveStatus = create<{ status: SaveStatus }>(() => ({ status: "id
 export type AccountStatus = "checking" | "demo" | "ready" | "error" | "signedOut" | "planRequired";
 export const useAccountState = create<{ active: boolean; status: AccountStatus; notice: "plan" | "refused" | null }>(() => ({
   active: false,
-  status: process.env.NEXT_PUBLIC_NAQAH_ACCOUNT_DATA === "1" ? "checking" : "demo",
+  status: ACCOUNT_DATA ? "checking" : "demo",
   notice: null,
 }));
 export const useIsAccount = () => useAccountState((state) => state.active);
@@ -189,16 +205,12 @@ export const useWorkspaceStore = create<WorkspaceState>()(
     }),
     {
       name: "naqah-workspace-v1",
-      // 2: sample ranches saved earlier get today's made-up phone numbers.
-      version: 2,
+      // 2: sample ranches get today's made-up phone numbers. 3: untouched older samples get full history.
+      version: 3,
       storage: coalescingStorage,
       partialize: (s) => ({ workspace: s.workspace }),
       // Future Workspace versions: transform `persisted` here instead of discarding it.
-      migrate: (persisted, version) => {
-        const state = persisted as Persisted;
-        if (version < 2 && state?.workspace) return { ...state, workspace: withCurrentSampleContacts(state.workspace) };
-        return state;
-      },
+      migrate: migratePersistedWorkspace,
       // localStorage is synchronous, so rehydration finishes *inside* `create()` — before
       // `useWorkspaceStore` is assigned, and the initial state can still overwrite a flag set
       // there. Mark hydrated now (state handed to the callback) and again once the store exists.

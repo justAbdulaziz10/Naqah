@@ -64,7 +64,7 @@ export function EstateHeader({ name, answer, tone, provenance, call, rhythm, nex
   );
 
   return (
-    <section aria-labelledby="estate-name" className="naqah-dusk naqah-estate overflow-hidden rounded-[var(--radius-card)] border border-[var(--dusk-line)] px-5 py-5 text-cream sm:px-9 sm:py-9">
+    <section aria-labelledby="estate-name" data-tour="answer" className="naqah-dusk naqah-estate overflow-hidden rounded-[var(--radius-card)] border border-[var(--dusk-line)] px-5 py-5 text-cream sm:px-9 sm:py-9">
       {/* Wide screens: the name, answer and call row on one side, the next calls on the other. */}
       <div className="lg:grid lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:gap-x-10">
         <div className="min-w-0">
@@ -72,7 +72,7 @@ export function EstateHeader({ name, answer, tone, provenance, call, rhythm, nex
           {call ? <div className="naqah-enter mt-3 sm:mt-7" style={step(4)}>{call}</div> : null}
         </div>
         {fold ? (
-          <div className="naqah-enter mt-2.5 border-t border-cream/15 pt-2.5 sm:hidden" style={step(3)}>
+          <div data-tour="week" className="naqah-enter mt-2.5 border-t border-cream/15 pt-2.5 sm:hidden" style={step(3)}>
             <button
               type="button"
               aria-expanded={open}
@@ -88,7 +88,7 @@ export function EstateHeader({ name, answer, tone, provenance, call, rhythm, nex
           </div>
         ) : null}
         <div id="estate-week" className={cn("min-w-0 lg:contents", fold && !open && "max-sm:hidden")}>
-          {rhythm ? <div className="mt-2.5 border-t border-cream/15 pt-2 sm:mt-8 sm:pt-6 lg:order-last lg:col-span-2">{rhythm}</div> : null}
+          {rhythm ? <div data-tour="week" className="mt-2.5 border-t border-cream/15 pt-2 sm:mt-8 sm:pt-6 lg:order-last lg:col-span-2">{rhythm}</div> : null}
           <div
             className={cn("naqah-enter lg:mt-0 lg:border-s lg:border-t-0 lg:ps-10 lg:pt-1", rhythm ? "mt-1.5 border-t border-cream/15 pt-2.5 sm:mt-5 sm:border-0 sm:pt-0" : "mt-5 border-t border-cream/15 pt-4 sm:mt-7 sm:pt-5")}
             // The next call arrives with the answer, never after the call row: it is the header's second fact.

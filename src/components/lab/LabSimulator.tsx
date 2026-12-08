@@ -14,6 +14,8 @@ import { useLabCall, type PickerScenario } from "./labStore";
 export interface LabLaunch {
   scenario: PickerScenario;
   now: Date;
+  /** «جرّبها»: the worker picks up straight away, so the first thing heard is NAQAH's greeting. */
+  pickUp?: boolean;
 }
 
 export function LabSimulator({ ws, now, m, locale, t, blockedReason, launch, onLaunchHandled }: {
@@ -53,10 +55,17 @@ export function LabSimulator({ ws, now, m, locale, t, blockedReason, launch, onL
     queueMicrotask(() => {
       if (!active) return;
       begin(launch.scenario, launch.now);
+      const ringing = useLabCall.getState().session;
+      const current = useWorkspaceStore.getState().workspace;
+      if (launch.pickUp && ringing && current && !ringing.done && ringing.replies.some((reply) => reply.value === "answer")) {
+        const result = answer(ringing, current, launch.now, { value: "answer" });
+        setSession(result.session);
+        if (result.commit) update(() => result.commit!(current));
+      }
       onLaunchHandled();
     });
     return () => { active = false; };
-  }, [begin, launch, onLaunchHandled]);
+  }, [begin, launch, onLaunchHandled, setSession, update]);
 
   const respond = useCallback((input: AnswerInput) => {
     const current = useWorkspaceStore.getState().workspace;

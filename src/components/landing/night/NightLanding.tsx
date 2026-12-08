@@ -10,6 +10,7 @@ import { CallDimension } from "./CallDimension";
 import { NightClosing } from "./NightClosing";
 import { NightFooter } from "./NightFooter";
 import { NightHero } from "./NightHero";
+import { AccountsPausedNotice } from "./AccountsPausedNotice";
 import { NightMobileNav } from "./NightMobileNav";
 import { NightPlans } from "./NightPlans";
 import { RanchDiorama } from "./RanchDiorama";
@@ -21,7 +22,7 @@ import "./night.css";
  * Each section owns its copy (local defineMessages) and its visuals; this file only assembles them.
  */
 export function NightLanding({ locale }: { locale: Locale }) {
-  const { landing } = getMessages(locale);
+  const { landing, common } = getMessages(locale);
   const prefix = (path: string) => `/${locale}${path === "/" ? "" : path}`;
   const anchorLinks = [
     { href: "#call", label: landing.nav.how },
@@ -76,6 +77,7 @@ export function NightLanding({ locale }: { locale: Locale }) {
       </header>
 
       <main id="main" tabIndex={-1} className="outline-none">
+        <AccountsPausedNotice text={common.demo.accountsPaused} demo={common.demo.accountsPausedDemo} demoHref={prefix("/app")} />
         <NightHero locale={locale} />
         <CallDimension locale={locale} />
         <RanchDiorama locale={locale} />

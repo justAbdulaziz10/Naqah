@@ -52,6 +52,10 @@ export const common = defineMessages({
       sampleConfirmFarm: "Your ranch details, herd and call history will be replaced. This can't be undone.",
       sampleConfirmAction: "Use sample data",
       sampleConfirmCancel: "Keep my details",
+      openSampleRanch: "Open the sample ranch",
+      continueSetup: "Continue setup",
+      accountsPaused: "Accounts are paused for now.",
+      accountsPausedDemo: "Explore the demo",
     },
     footer: {
       rights: "© 2026 NAQAH",
@@ -119,6 +123,10 @@ export const common = defineMessages({
       sampleConfirmFarm: "بيانات عزبتك وحلالك وسجل مكالماتك بتتبدّل، وما تقدر ترجعها.",
       sampleConfirmAction: "استخدم البيانات النموذجية",
       sampleConfirmCancel: "خلّ بياناتي",
+      openSampleRanch: "افتح العزبة التجريبية",
+      continueSetup: "كمّل تجهيز عزبتك",
+      accountsPaused: "الحسابات متوقفة مؤقتًا.",
+      accountsPausedDemo: "جرّب العرض التجريبي",
     },
     footer: {
       rights: "© 2026 ناقة",

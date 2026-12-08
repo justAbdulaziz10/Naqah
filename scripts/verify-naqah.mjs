@@ -1,11 +1,9 @@
 #!/usr/bin/env node
 // NAQAH verification CLI. JSON on stdout; nonzero exit when a check fails.
-// Usage: node scripts/verify-naqah.mjs <launch|doctor|screens|call-lab|wizard|features|voice|stop> [--base URL] [--port N] [--locale ar|en]
+// Usage: node scripts/verify-naqah.mjs <launch|doctor|screens|call-lab|wizard|features|tour|voice|stop> [--base URL] [--port N] [--locale ar|en]
 import { spawn } from "node:child_process";
 import { createHmac } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync, rmSync, readdirSync } from "node:fs";
-import { homedir } from "node:os";
-import { join } from "node:path";
 
 const args = process.argv.slice(2);
 const cmd = args[0];
@@ -18,28 +16,31 @@ const STAMP = new Date().toISOString().replace(/[:.]/g, "-");
 const out = (obj) => { console.log(JSON.stringify(obj, null, 2)); process.exit(obj.ok ? 0 : 1); };
 const fail = (reason, extra = {}) => out({ ok: false, cmd, reason, ...extra });
 
-function chromiumPath() {
-  if (process.env.CHROMIUM_PATH) return process.env.CHROMIUM_PATH;
-  const root = join(homedir(), "Library/Caches/ms-playwright");
-  if (!existsSync(root)) return undefined;
-  const dir = readdirSync(root).filter((d) => d.startsWith("chromium_headless_shell-")).sort().pop();
-  const p = dir && join(root, dir, "chrome-headless-shell-mac-arm64/chrome-headless-shell");
-  return p && existsSync(p) ? p : undefined;
-}
 async function browser() {
   const { chromium } = await import("@playwright/test");
-  const executablePath = chromiumPath();
-  return chromium.launch(executablePath ? { executablePath } : {});
+  return chromium.launch({ channel: "chrome" });
+}
+async function chromeAvailable() {
+  try { const instance = await browser(); await instance.close(); return true; } catch { return false; }
 }
 async function answers(url) { try { const r = await fetch(url, { redirect: "manual" }); return r.status; } catch { return 0; } }
-const evidenceDir = (feature) => { const d = `artifacts/verify/${feature}/${STAMP}`; mkdirSync(d, { recursive: true }); return d; };
+const evidenceDir = (feature, locale = LOCALE) => { const d = `artifacts/verify/${feature}/${locale}/${STAMP}`; mkdirSync(d, { recursive: true }); return d; };
 const readWs = (page) => page.evaluate(() => JSON.parse(localStorage.getItem("naqah-workspace-v1") ?? "null")?.state?.workspace ?? null);
 
+async function markTourSeen(page, state = "dismissed") {
+  await page.addInitScript(({ key, value }) => localStorage.setItem(key, JSON.stringify({ state: value })), { key: "naqah-tour-v1", value: state });
+}
+
 async function startDemo(page, locale, plan = "ultimate") {
+  await page.goto(`${BASE}/${locale}`, { waitUntil: "networkidle" });
+  await page.evaluate(() => localStorage.removeItem("naqah-workspace-v1"));
   await page.goto(`${BASE}/${locale}/app`, { waitUntil: "networkidle" });
-  await page.getByRole("button", { name: locale === "ar" ? "استكشف العرض التجريبي" : "Explore the demo" }).first().click();
-  await page.waitForFunction(() => !!localStorage.getItem("naqah-workspace-v1")?.includes('"setupComplete":true'), null, { timeout: 10_000 });
-  if (plan !== "ultimate") throw new Error("only the ultimate sample is started by the gate button");
+  await page.waitForFunction(() => {
+    const workspace = JSON.parse(localStorage.getItem("naqah-workspace-v1") ?? "null")?.state?.workspace;
+    return workspace?.setupComplete && workspace.reports?.length >= 20;
+  }, null, { timeout: 15_000 });
+  const workspace = await readWs(page);
+  if (plan !== "ultimate" || workspace?.settings?.plan !== "ultimate") throw new Error("expected the Ultimate lived-in sample");
 }
 
 /** Answer a Lab call by clicking quick replies (preferring `pref`) or filling inputs, until no input is offered. */
@@ -104,12 +105,12 @@ const commands = {
         if (now !== state.buildId) problems.push("build changed since launch; relaunch");
       }
     }
-    if (!chromiumPath() && !process.env.CHROMIUM_PATH) problems.push("no cached Playwright Chromium found (set CHROMIUM_PATH or run npx playwright install chromium-headless-shell)");
+    if (!(await chromeAvailable())) problems.push('Google Chrome is unavailable to Playwright (chromium.launch({ channel: "chrome" }))');
     out({ ok: problems.length === 0, cmd, base: BASE, status, launch: state, problems });
   },
   async screens() {
-    const dir = evidenceDir("screens");
-    const env = { ...process.env, BASE, OUT: dir, CHROMIUM_PATH: process.env.CHROMIUM_PATH ?? chromiumPath() ?? "" };
+    const dir = evidenceDir("screens", "all");
+    const env = { ...process.env, BASE, OUT: dir };
     const c = spawn("node", ["scripts/qa-screens.mjs"], { env, stdio: ["ignore", "pipe", "pipe"] });
     let log = ""; c.stdout.on("data", (d) => (log += d)); c.stderr.on("data", (d) => (log += d));
     const code = await new Promise((r) => c.on("close", r));
@@ -121,9 +122,10 @@ const commands = {
     out({ ok, cmd, evidence: dir, shots, expectedShots, reason: ok ? undefined : "overflow/console errors or missing screenshots", log: log.trim().split("\n").slice(-20) });
   },
   async "call-lab"() {
-    const dir = evidenceDir("call-lab");
+    const dir = evidenceDir("call-lab", LOCALE);
     const b = await browser();
     const page = await b.newPage({ viewport: { width: 1440, height: 1000 } });
+    await markTourSeen(page);
     const errors = []; page.on("pageerror", (e) => errors.push(e.message));
     const checks = []; const transcript = [];
     const check = (name, pass, detail) => checks.push({ name, pass: !!pass, detail });
@@ -172,13 +174,19 @@ const commands = {
     out({ ok: failed.length === 0, cmd, base: BASE, locale: LOCALE, evidence: dir, checks, reason: failed.length ? failed.map((c) => c.name).join("; ") : undefined });
   },
   async wizard() {
-    const dir = evidenceDir("wizard");
+    const dir = evidenceDir("wizard", LOCALE);
     const b = await browser();
     const page = await b.newPage({ viewport: { width: 390, height: 844 } });
+    await markTourSeen(page);
     const steps = []; let reason;
     try {
-      await page.goto(`${BASE}/${LOCALE}/start`, { waitUntil: "networkidle" });
+      await page.goto(`${BASE}/${LOCALE}`, { waitUntil: "networkidle" });
       const ar = LOCALE === "ar";
+      const setupLink = page.getByRole("link", { name: ar ? "جهّز عزبتك" : "Set up your ranch", exact: true }).first();
+      const setupHref = await setupLink.getAttribute("href");
+      if (setupHref !== `/${LOCALE}/start`) throw new Error(`setup CTA should point to /${LOCALE}/start, got ${setupHref}`);
+      await setupLink.click();
+      await page.waitForURL(new RegExp(`/${LOCALE}/start$`), { timeout: 10000 });
       const next = () => page.getByRole("button", { name: ar ? "متابعة" : "Continue", exact: true });
       steps.push(await page.locator("#current-step-title").innerText());
       await page.getByLabel(ar ? "اسم العزبة" : "Ranch name").fill("Verify Ranch");
@@ -221,7 +229,7 @@ const commands = {
     const question = LOCALE === "ar" ? "هل الماء متوفر؟" : "Is water available?";
     const ownerSchedule = ws?.settings.ownerCallSchedule;
     const ok = !reason && ws?.setupComplete === true && steps.length === 4 && ws.settings.worker.name === "Verify Worker" && ws.settings.customQuestions.some((item) => item.text === question) && ownerSchedule?.day === 4 && ownerSchedule?.time === "19:00";
-    out({ ok, cmd, evidence: dir, steps: steps.length, setupComplete: ws?.setupComplete ?? null, workerSaved: ws?.settings.worker.name === "Verify Worker", questionSaved: ws?.settings.customQuestions.some((item) => item.text === question), reason: ok ? undefined : reason ?? `expected 4 Basic steps + saved worker/question, got ${steps.length}` });
+    out({ ok, cmd, locale: LOCALE, evidence: dir, steps: steps.length, setupComplete: ws?.setupComplete ?? null, workerSaved: ws?.settings.worker.name === "Verify Worker", questionSaved: ws?.settings.customQuestions.some((item) => item.text === question), reason: ok ? undefined : reason ?? `expected 4 Basic steps + saved worker/question, got ${steps.length}` });
   },
   // This completes a real worker report against the configured voice server.
   async voice() {
@@ -236,7 +244,7 @@ const commands = {
     const locale = opt("locale", "ar") === "en" ? "en" : "ar";
     const workerPhone = opt("worker-phone", process.env.NAQAH_WORKER_PHONE ?? "");
     if (!workerPhone) return fail("set --worker-phone or NAQAH_WORKER_PHONE to a registered caller ID");
-    const dir = evidenceDir("voice");
+    const dir = evidenceDir("voice", opt("locale", "ar") === "en" ? "en" : "ar");
     const exchanges = [];
     const errors = [];
     const callSid = `CA${Date.now().toString(16).padStart(32, "0")}`;
@@ -351,6 +359,7 @@ const commands = {
     const dir = evidenceDir("features");
     const b = await browser();
     const page = await b.newPage({ viewport: { width: 1440, height: 900 } });
+    await markTourSeen(page);
     const errors = []; page.on("pageerror", (e) => errors.push(String(e.message ?? e)));
     const checks = []; const transcript = [];
     const check = (name, pass, detail) => checks.push({ name, pass: !!pass, detail });
@@ -359,6 +368,30 @@ const commands = {
       try { await fn(); } catch (e) { check(name, false, String(e.message ?? e).split("\n")[0]); }
       await page.screenshot({ path: `${dir}/${name}.png`, fullPage: true }).catch(() => {});
     };
+    // The fresh app entry lazily seeds the lived-in demo history.
+    await step("fresh-app-sample", async () => {
+      await page.goto(`${BASE}/${LOCALE}`, { waitUntil: "networkidle" });
+      await page.evaluate(() => localStorage.removeItem("naqah-workspace-v1"));
+      await page.goto(`${BASE}/${LOCALE}/app`, { waitUntil: "networkidle" });
+      await page.waitForFunction(() => {
+        const ws = JSON.parse(localStorage.getItem("naqah-workspace-v1") ?? "null")?.state?.workspace;
+        return ws?.setupComplete && ws.reports?.length >= 20;
+      }, null, { timeout: 15_000 });
+      const ws = await readWs(page);
+      check("fresh app opens lived-in sample with 20+ reports and named camels", ws.reports.length >= 20 && ws.camels.some((camel) => camel.name.trim()), { reports: ws.reports.length, namedCamels: ws.camels.filter((camel) => camel.name.trim()).map((camel) => camel.name) });
+    });
+    await step("paused-account-entry", async () => {
+      await page.goto(`${BASE}/${LOCALE}`, { waitUntil: "networkidle" });
+      const authLinks = await page.locator(`a[href^="/${LOCALE}/login"], a[href^="/${LOCALE}/signup"]`).count();
+      const setupHref = await page.getByRole("link", { name: ar ? "جهّز عزبتك" : "Set up your ranch", exact: true }).first().getAttribute("href");
+      check("paused landing hides sign-in and sign-up links", authLinks === 0, authLinks);
+      check("setup CTA goes to /start", setupHref === `/${LOCALE}/start`, setupHref);
+      await page.goto(`${BASE}/${LOCALE}/login`, { waitUntil: "networkidle" });
+      const url = new URL(page.url());
+      const statusTexts = await page.locator("[role='status']").allInnerTexts();
+      const notice = statusTexts.find((text) => text.includes(ar ? "الحسابات متوقفة مؤقتًا" : "Accounts are paused")) ?? "";
+      check("login redirects home with accounts-paused notice", url.pathname === `/${LOCALE}` && notice.length > 0, { url: url.href, notice });
+    });
     const pickScenario = async (en, arName, startCall = true) => {
       await page.goto(`${BASE}/${LOCALE}/app/lab`, { waitUntil: "networkidle" });
       // The scenario picker is a radio group; older builds used plain buttons.
@@ -370,7 +403,9 @@ const commands = {
     // Landing: plan CTA starts that plan's sample farm and opens /app.
     await step("landing-plan-cta", async () => {
       await page.goto(`${BASE}/${LOCALE}`, { waitUntil: "networkidle" });
-      await page.getByRole("button", { name: ar ? "استكشف العرض التجريبي" : "Explore the demo", exact: true }).first().click();
+      await page.getByRole("link", { name: ar ? "استكشف العرض التجريبي" : "Explore the demo", exact: true })
+        .or(page.getByRole("button", { name: ar ? "استكشف العرض التجريبي" : "Explore the demo", exact: true }))
+        .first().click();
       await page.waitForURL(new RegExp(`/${LOCALE}/app$`), { timeout: 10000 });
       // The store persists after the navigation starts; read it once it has.
       await page.waitForFunction(() => !!localStorage.getItem("naqah-workspace-v1")?.includes('"setupComplete":true'), null, { timeout: 10_000 });
@@ -413,7 +448,6 @@ const commands = {
     // Demo clock: +20 min moves clockOffsetMs.
     // Weather: "Simulate a heat day" makes the worker report open with the water-and-shade question.
     await step("lab-heat-day", async () => {
-      await page.evaluate(() => localStorage.removeItem("naqah-workspace-v1")); // fresh sample: today's report not yet done
       await startDemo(page, LOCALE);
       await page.goto(`${BASE}/${LOCALE}/app/lab`, { waitUntil: "networkidle" });
       await page.getByRole("button", { name: ar ? "محاكاة يوم حار" : "Simulate a heat day" }).click();
@@ -450,13 +484,83 @@ const commands = {
       await page.getByRole("button", { name: ar ? "إعادة ضبط العرض" : "Reset demo" }).click();
       await page.getByRole("dialog").getByRole("button", { name: ar ? "إعادة الضبط" : /^Reset$/ }).click();
       await page.waitForTimeout(800);
-      check("settings Reset demo clears the workspace", (await readWs(page)) === null);
+      const resetWs = await readWs(page);
+      check("settings Reset demo returns to the lived-in sample", resetWs?.setupComplete === true && resetWs.reports.length >= 20 && resetWs.camels.some((camel) => camel.name.trim()), resetWs ? { reports: resetWs.reports.length, namedCamels: resetWs.camels.filter((camel) => camel.name.trim()).length } : null);
+    });
+    await step("try-it-actions", async () => {
+      const action = async (path, result, label) => {
+        await page.goto(`${BASE}/${LOCALE}${path}`, { waitUntil: "networkidle" });
+        const button = page.locator("[data-try-button]").first();
+        if (!(await button.count())) throw new Error(`${path} has no [data-try-button]`);
+        await button.click();
+        const passed = await result();
+        const detail = passed ? undefined : await page.evaluate(() => ({
+          url: location.pathname,
+          markedResults: [...document.querySelectorAll("[data-try]")].map((element) => ({ target: element.getAttribute("data-try"), highlighted: element.classList.contains("naqah-spot"), visible: element.getClientRects().length > 0 })),
+          dialogs: [...document.querySelectorAll("[role='dialog']")].map((element) => element.innerText.slice(0, 120)),
+        }));
+        check(`${label} Try it produces its result`, passed, detail);
+      };
+      await startDemo(page, LOCALE);
+      const visibleWithin = async (locator) => await locator.first().waitFor({ state: "visible", timeout: 5000 }).then(() => true, () => false);
+      await action("/app", async () => visibleWithin(page.getByRole("dialog")), "Overview");
+      await action("/app/herd", async () => visibleWithin(page.getByRole("dialog")), "Herd");
+      await action("/app/tickets", async () => visibleWithin(page.locator("[data-try='closed-task'].naqah-spot")), "Tickets");
+      await action("/app/calls", async () => {
+        const outcomes = [page.getByRole("dialog"), page.locator("[data-try='missed-evening'].naqah-spot")]
+          .map((locator) => locator.first().waitFor({ state: "visible", timeout: 5000 }));
+        return Promise.any(outcomes).then(() => true, () => false);
+      }, "Calls");
+      await action("/app/lab", async () => visibleWithin(page.locator("[data-lab-replies]")), "Call Lab");
+      await action("/app/settings", async () => visibleWithin(page.locator(".naqah-spot")), "Settings");
     });
     check("no page errors", errors.length === 0, errors);
     await b.close();
     writeFileSync(`${dir}/transcript.json`, JSON.stringify({ transcript, checks }, null, 2));
     const failed = checks.filter((c) => !c.pass);
     out({ ok: failed.length === 0, cmd, base: BASE, locale: LOCALE, evidence: dir, checks, reason: failed.length ? failed.map((c) => c.name).join("; ") : undefined });
+  },
+  async tour() {
+    const dir = evidenceDir("tour", LOCALE);
+    const b = await browser();
+    const page = await b.newPage({ viewport: { width: 1280, height: 900 } });
+    const ar = LOCALE === "ar";
+    const checks = [];
+    const check = (name, pass, detail) => checks.push({ name, pass: !!pass, detail });
+    const memory = () => page.evaluate(() => JSON.parse(localStorage.getItem("naqah-tour-v1") ?? "null"));
+    let reason;
+    try {
+      await page.goto(`${BASE}/${LOCALE}/app`, { waitUntil: "networkidle" });
+      const offer = page.locator("#tour-offer");
+      await offer.waitFor({ state: "visible", timeout: 10_000 });
+      check("tour offer appears on a fresh sample", await offer.isVisible());
+      await page.keyboard.press("Escape");
+      await offer.waitFor({ state: "hidden", timeout: 3000 });
+      check("Escape dismisses the offer", (await memory())?.state === "dismissed", await memory());
+      await page.reload({ waitUntil: "networkidle" });
+      await page.waitForTimeout(1500);
+      check("dismissed offer stays hidden after reload", await offer.count() === 0);
+      await page.goto(`${BASE}/${LOCALE}/app/settings`, { waitUntil: "networkidle" });
+      const restart = page.getByRole("button", { name: ar ? "خذ الجولة السريعة من جديد" : "Take the quick tour again", exact: true });
+      if (await restart.count() === 0) {
+        // Keep the test tied to the accessible control text while reporting the observed buttons on drift.
+        throw new Error(`Settings tour restart button not found; buttons: ${(await page.getByRole("button").allInnerTexts()).join(" | ")}`);
+      }
+      await restart.click();
+      await page.getByRole("dialog").waitFor({ state: "visible", timeout: 5000 });
+      check("Settings restarts the tour", await page.getByRole("dialog").isVisible());
+      await page.keyboard.press("Escape");
+      await page.getByRole("dialog").waitFor({ state: "hidden", timeout: 3000 });
+      check("Escape closes the restarted tour", (await memory())?.state === "done", await memory());
+      await page.reload({ waitUntil: "networkidle" });
+      await page.waitForTimeout(1500);
+      check("completed tour stays hidden after reload", await page.locator("#tour-offer").count() === 0);
+      await page.screenshot({ path: `${dir}/settings-after-tour.png`, fullPage: true });
+    } catch (error) { reason = String(error?.message ?? error).split("\n")[0]; }
+    await b.close();
+    writeFileSync(`${dir}/transcript.json`, JSON.stringify({ checks }, null, 2));
+    const failed = checks.filter((c) => !c.pass);
+    out({ ok: !reason && failed.length === 0, cmd, base: BASE, locale: LOCALE, evidence: dir, checks, reason: reason ?? (failed.length ? failed.map((c) => c.name).join("; ") : undefined) });
   },
   async stop() {
     if (!existsSync(STATE)) return out({ ok: true, cmd, note: "nothing launched by verify-naqah" });
@@ -474,7 +578,8 @@ if (!commands[cmd] || args.includes("--help")) {
   screens              screenshots of every page in qa-screens.mjs (ar/en × 375/1440); fails on overflow or console errors
   call-lab             worker report → owner call → task → 3 missed calls → stop, no new No Answer ticket (asserted)
   wizard               Basic onboarding, 4 steps, lands on /app with setupComplete
-  features             landing plan CTA, locale switch, settings sample load, herd add, heat day, clock, emergency, reset
+  features             paused accounts, fresh sample, all Try it actions, landing CTA, locale switch, sample load, herd, heat day, clock, emergency, reset
+  tour                 offer once, Escape dismissal, Settings restart, and remembered completion after reload
   voice                complete a real report, then verify save + tamper rejection [--worker-phone E.164] [--locale ar|en] [--dry-run] [--allow-paid]
                        dry-run is the default and refuses paid summary env vars; --allow-paid permits side effects
   stop                 stop only the server this tool launched`);

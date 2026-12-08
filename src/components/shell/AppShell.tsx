@@ -18,11 +18,12 @@ import {
 } from "@phosphor-icons/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { CamelMark, CamelMarkSymbol } from "@/components/brand/CamelMark";
 import { EventNotifier } from "@/components/pwa/EventNotifier";
 import { Logo } from "@/components/brand/Logo";
 import { hasOwnSetupData } from "@/components/setup/draft";
+import { preserveLegacyOnboardingDraft, useOnboardingStore } from "@/store/onboarding";
 import { Button, ButtonLink, ConfirmDialog, Toaster } from "@/components/ui";
 import { openTaskTickets } from "@/domain/rules";
 import { useI18n } from "@/i18n/client";
@@ -30,7 +31,7 @@ import { cn } from "@/lib/cn";
 import { useIsAccount, useNow, useWorkspaceStore } from "@/store/workspace";
 import { LocaleSwitcher } from "./LocaleSwitcher";
 import { LoadingShell } from "./StateShells";
-import { getStartedPath } from "@/components/entry/paths";
+import { ACCOUNT_DATA, getStartedPath } from "@/components/entry/paths";
 
 /** Only hides the link. The route itself checks the session and the owner allowlist. */
 const VOICE_LAB = process.env.NEXT_PUBLIC_NAQAH_VOICE_LAB === "1";
@@ -60,6 +61,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const hydrated = useWorkspaceStore((s) => s.hydrated);
   const ws = useWorkspaceStore((s) => s.workspace);
   const startDemo = useWorkspaceStore((s) => s.startDemo);
+  const setupDraft = useOnboardingStore((s) => s.draft);
   const account = useIsAccount();
   // The Voice Lab needs a signed-in owner, so demo visitors are not shown a door they can't open.
   const voiceLab = VOICE_LAB && account;
@@ -67,6 +69,19 @@ export function AppShell({ children }: { children: ReactNode }) {
   // Tasks are an Ultimate feature, so Basic has no such place.
   const nav = NAV.filter((item) => item.key !== "tickets" || ws?.settings.plan === "ultimate");
   const [confirmingDemo, setConfirmingDemo] = useState(false);
+  const seedingDemo = useRef(false);
+
+  useEffect(() => {
+    if (!hydrated || account) return;
+    if (!ws || !ws.setupComplete) {
+      if (ws) preserveLegacyOnboardingDraft(ws);
+      if (seedingDemo.current) return;
+      seedingDemo.current = true;
+      void startDemo(locale, setupDraft?.settings.plan).finally(() => { seedingDemo.current = false; });
+    } else {
+      seedingDemo.current = false;
+    }
+  }, [account, hydrated, locale, setupDraft, startDemo, ws]);
 
   const isActive = (path: string) => {
     const full = href(path);
@@ -74,6 +89,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   };
 
   if (!hydrated) return <LoadingShell label={m.app.loading.ranch} className="naqah-dusk naqah-dusk-ui" />;
+
+  if (!ws && !ACCOUNT_DATA) return <LoadingShell label={m.app.loading.ranch} className="naqah-dusk naqah-dusk-ui" />;
 
   if (!ws || !ws.setupComplete) {
     return (
@@ -84,11 +101,11 @@ export function AppShell({ children }: { children: ReactNode }) {
           <p className="naqah-lede mt-2">{m.common.demo.noWorkspaceBody}</p>
         </div>
         <div className="flex flex-wrap justify-center gap-3">
-          <Button onClick={() => (hasOwnSetupData(ws) ? setConfirmingDemo(true) : startDemo(locale))} size="lg">
-            {m.common.actions.startDemo}
+          <Button onClick={() => (ws && hasOwnSetupData(ws) ? setConfirmingDemo(true) : startDemo(locale))} size="lg">
+            {m.common.demo.openSampleRanch}
           </Button>
           <ButtonLink href={getStartedPath(locale)} variant="secondary" size="lg">
-            {m.common.actions.getStarted}
+            {m.common.demo.continueSetup}
           </ButtonLink>
         </div>
         <LocaleSwitcher />
@@ -241,7 +258,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <div className={cn("ms-auto flex items-center", !(voiceLab && testCall) && "gap-1")}>
               {!account && !isActive("/app/lab") && !isActive("/app") ? (
                 <Link href={href("/app/lab")} prefetch={false} aria-label={m.common.demo.simulateCall} title={m.common.demo.simulateCall} className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-brown hover:bg-espresso/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brown sm:hidden">
-                  <PhoneOutgoing size={16} aria-hidden />
+                  <PhoneOutgoing size={20} aria-hidden />
                 </Link>
               ) : null}
               <LocaleSwitcher compact />

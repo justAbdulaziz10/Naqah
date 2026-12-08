@@ -5,6 +5,7 @@ import { getAuthMethods } from '@/lib/supabase/auth-methods';
 import { safeReturnPath } from '@/lib/supabase/auth-input';
 import { getOwner } from '@/lib/supabase/server';
 import { OwnerAuth } from './OwnerAuth';
+import { ACCOUNT_DATA } from '@/components/entry/paths';
 
 type Query = Record<string, string | string[] | undefined>;
 export type AuthEntryProps = { params: Promise<{ locale: string }>; searchParams: Promise<Query> };
@@ -13,6 +14,7 @@ export type AuthEntryProps = { params: Promise<{ locale: string }>; searchParams
 export async function AuthEntry({ params, searchParams, mode }: AuthEntryProps & { mode: 'login' | 'signup' }) {
   const { locale } = await params;
   const query = await searchParams;
+  if (isLocale(locale) && !ACCOUNT_DATA) redirect(`/${locale}?notice=accounts-paused`);
   if (isLocale(locale) && (query.code !== undefined || query.error_code !== undefined || (query.error !== undefined && query.error !== 'callbackFailed'))) {
     const forwarded = new URLSearchParams();
     for (const key of ['code', 'next', 'method', 'sb_flow_id', 'error', 'error_code']) {
@@ -24,7 +26,7 @@ export async function AuthEntry({ params, searchParams, mode }: AuthEntryProps &
     redirect(`/${locale}/login/callback?${forwarded}`);
   }
   // A signed-in owner who comes back to these pages goes straight to the ranch (or where they were headed).
-  if (isLocale(locale) && process.env.NEXT_PUBLIC_NAQAH_ACCOUNT_DATA === '1') {
+  if (isLocale(locale) && ACCOUNT_DATA) {
     const { user } = await getOwner();
     const next = Array.isArray(query.next) ? query.next[0] : query.next;
     if (user) redirect(safeReturnPath(next) ?? `/${locale}/app`);

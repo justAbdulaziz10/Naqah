@@ -28,6 +28,7 @@ import { setup as setupMessages } from "@/i18n/messages/setup";
 import { planSelectionResumePath } from "@/lib/account/plan-selection-paths";
 import { safeReturnPath } from "@/lib/supabase/auth-input";
 import { useIsAccount, useSaveStatus, useWorkspaceStore } from "@/store/workspace";
+import { useOnboardingStore } from "@/store/onboarding";
 
 /**
  * Owner onboarding: Ranch → Workers and herd → Report call → Ready. Every field saves as it is
@@ -49,10 +50,15 @@ function Onboarding() {
   const params = useSearchParams();
   const { locale, m, href } = useI18n();
   const f = m.setup.flow;
-  const hydrated = useWorkspaceStore((state) => state.hydrated);
-  const ws = useWorkspaceStore((state) => state.workspace);
-  const startOnboarding = useWorkspaceStore((state) => state.startOnboarding);
   const account = useIsAccount();
+  const hydrated = useWorkspaceStore((state) => state.hydrated);
+  const workspace = useWorkspaceStore((state) => state.workspace);
+  const setupDraft = useOnboardingStore((state) => state.draft);
+  const setSetupDraft = useOnboardingStore((state) => state.setDraft);
+  const startSetupDraft = useOnboardingStore((state) => state.start);
+  const clearSetupDraft = useOnboardingStore((state) => state.clear);
+  const ws = account ? workspace : setupDraft;
+  const startOnboarding = useWorkspaceStore((state) => state.startOnboarding);
   const returnTo = safeReturnPath(params.get("returnTo"));
   const saveFailed = useSaveStatus((state) => state.status === "failed") && !account; // The account banner covers it.
   const step = stepFromQuery(params.get("step"));
@@ -63,12 +69,22 @@ function Onboarding() {
   // Which way the last step change went, so the new step slides in from the matching side.
   const [seen, setSeen] = useState({ step, back: false });
   if (seen.step !== step) setSeen({ step, back: step < seen.step });
-  const finished = ws?.setupComplete === true;
+  const finished = account ? workspace?.setupComplete === true : !setupDraft && workspace?.setupComplete === true;
   const editing = Boolean(ws) && !finished;
 
   useEffect(() => {
-    if (hydrated && !ws && !account) startOnboarding("basic");
-  }, [account, hydrated, startOnboarding, ws]);
+    if (!hydrated) return;
+    if (account) {
+      if (!workspace) startOnboarding("basic");
+      return;
+    }
+    if (setupDraft) return;
+    if (workspace && !workspace.setupComplete) {
+      setSetupDraft(workspace);
+    } else if (!workspace) {
+      startSetupDraft(locale, "basic");
+    }
+  }, [account, hydrated, locale, setSetupDraft, setupDraft, startOnboarding, startSetupDraft, workspace]);
 
   useEffect(() => {
     // A farm finished elsewhere goes straight on; one finished here first shows its moment (see finish()).
@@ -82,8 +98,9 @@ function Onboarding() {
   }, [editing, step]);
 
   if (finishing) return <FinishMoment />;
-  if (hydrated && ws && finished && !account) {
-    const name = ws.settings.farm.name.trim() || m.app.overview.estateFallback;
+  if (hydrated && workspace && finished && !account) {
+    const sample = workspace!;
+    const name = sample.settings.farm.name.trim() || m.app.overview.estateFallback;
     return (
       <div className="naqah-dusk flex min-h-dvh flex-col bg-[var(--dusk-1)] text-[var(--dusk-text)]">
         <header className="mx-auto flex w-full max-w-[44rem] items-center justify-between gap-3 px-4 py-3 sm:px-6 sm:py-6">
@@ -97,7 +114,7 @@ function Onboarding() {
             <button
               type="button"
               onClick={() => {
-                startOnboarding("basic");
+                startSetupDraft(locale, "basic");
                 router.replace(href("/start"));
               }}
               className="naqah-press naqah-dusk-cta inline-flex min-h-12 items-center justify-center rounded-full px-8 text-[1rem] font-semibold focus-visible:outline-2 focus-visible:outline-offset-2"
@@ -122,7 +139,10 @@ function Onboarding() {
   const steps = WIZARD_STEPS;
   const current: WizardStepKey = steps[Math.min(step, steps.length - 1)];
   const isLast = step === steps.length - 1;
-  const change = (update: WorkspaceUpdate) => useWorkspaceStore.getState().update(update);
+  const change = (update: WorkspaceUpdate) => {
+    if (account) useWorkspaceStore.getState().update(update);
+    else useOnboardingStore.getState().update(update);
+  };
 
   function go(next: number) {
     const target = Math.max(0, Math.min(next, steps.length - 1));
@@ -139,7 +159,12 @@ function Onboarding() {
     const invalid = stepNeedsFixing(current, ws!) || Boolean(document.querySelector("main [aria-invalid='true']"));
     if (invalid) {
       setShowErrors(true);
-      requestAnimationFrame(() => document.querySelector<HTMLElement>("main [aria-invalid='true']")?.focus());
+      // Centre the field so its message is not hidden behind the phone's sticky Continue bar.
+      requestAnimationFrame(() => {
+        const field = document.querySelector<HTMLElement>("main [aria-invalid='true']");
+        field?.focus({ preventScroll: true });
+        field?.scrollIntoView({ block: "center" });
+      });
       return;
     }
     go(step + 1);
@@ -154,7 +179,7 @@ function Onboarding() {
       return;
     }
     setFinishing(true);
-    useWorkspaceStore.getState().update((latest: Workspace) => ({
+    const complete = (latest: Workspace): Workspace => ({
       ...latest,
       setupComplete: true,
       events: [...latest.events, {
@@ -163,7 +188,15 @@ function Onboarding() {
         tone: "success",
         text: { ar: setupMessages.ar.flow.setupEvent, en: setupMessages.en.flow.setupEvent },
       }],
-    }));
+    });
+    if (account) {
+      useWorkspaceStore.getState().update(complete);
+    } else {
+      const latest = useOnboardingStore.getState().draft;
+      if (!latest) return;
+      useWorkspaceStore.getState().setWorkspace(complete(latest));
+      clearSetupDraft();
+    }
     // A short, calm completion moment, then the dashboard (at once with reduced motion).
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const destination = account ? planSelectionResumePath(locale, true, returnTo) : href("/app");

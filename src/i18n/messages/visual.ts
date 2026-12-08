@@ -158,7 +158,7 @@ export const visual = defineMessages({
       naqah: "ناقة",
       you: "أنت",
       direction: (from: string, to: string) => `من ${from} إلى ${to}`,
-      dayCount: (count: string) => (count === "1" ? "مكالمة وحدة" : count === "2" ? "مكالمتين" : `${count} مكالمات`),
+      dayCount: (count: string) => (count === "1" ? "مكالمة وحدة" : count === "2" ? "مكالمتين" : Number(count) <= 10 ? `${count} مكالمات` : `${count} مكالمة`),
       flowLabel: (worker: string) => `مسار هذا التقرير: ${worker}، ثم ناقة، ثم أنت`,
       answered: "ردّ",
       answeredQuestions: (count: number) => (count === 1 ? "ردّ على سؤال واحد" : count === 2 ? "ردّ على سؤالين" : count <= 10 ? `ردّ على ${count} أسئلة` : `ردّ على ${count} سؤال`),
@@ -179,11 +179,11 @@ export const visual = defineMessages({
       deliveryFailed: "ما وصلت",
     },
     activity: {
-      title: (days: number) => (days >= 14 ? "آخر أسبوعين" : days === 7 ? "آخر أسبوع" : `آخر ${days} أيام`),
+      title: (days: number) => (days >= 14 ? "آخر أسبوعين" : days === 7 ? "آخر أسبوع" : days <= 10 ? `آخر ${days} أيام` : `آخر ${days} يوم`),
       summary: (total: number, reports: number, missed: number) =>
         total === 0
           ? "ما فيه مكالمات"
-          : [total === 1 ? "مكالمة وحدة" : total === 2 ? "مكالمتين" : `${total} مكالمات`, reports === 1 ? "تقرير واحد" : reports === 2 ? "تقريرين" : `${reports} تقارير`, missed ? `${missed} بدون رد` : null].filter(Boolean).join(" · "),
+          : [total === 1 ? "مكالمة وحدة" : total === 2 ? "مكالمتين" : total <= 10 ? `${total} مكالمات` : `${total} مكالمة`, reports === 1 ? "تقرير واحد" : reports === 2 ? "تقريرين" : reports <= 10 ? `${reports} تقارير` : `${reports} تقرير`, missed ? `${missed} بدون رد` : null].filter(Boolean).join(" · "),
       today: "اليوم",
       report: "تقرير",
       other: "مكالمة ثانية",

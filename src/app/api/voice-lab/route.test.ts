@@ -48,6 +48,8 @@ beforeEach(() => {
   urls.length = 0;
   owner = { id: "owner-1", email: "owner@example.test", email_confirmed_at: "2026-01-01" };
   vi.stubEnv("NAQAH_VOICE_LAB", "1");
+  vi.stubEnv("NEXT_PUBLIC_NAQAH_ACCOUNT_DATA", "1");
+  vi.stubEnv("NEXT_PUBLIC_NAQAH_ACCOUNTS_OPEN", "1");
   vi.stubEnv("NAQAH_VOICE_LAB_OWNERS", "owner@example.test");
   vi.stubEnv("OPENAI_API_KEY", "sk-test-key");
   vi.stubEnv("NAQAH_VOICE_SECRET", "test-secret");
@@ -93,6 +95,15 @@ async function runCall() {
 }
 
 describe("POST /api/voice-lab", () => {
+  it("refuses access while account mode is paused, before provider or database work", async () => {
+    vi.stubEnv("NEXT_PUBLIC_NAQAH_ACCOUNTS_OPEN", "0");
+    const response = await post({ op: "open", mode: "text", locale: "ar", sdp: "v=0\r\noffer" });
+    expect(response.status).toBe(404);
+    expect(await response.json()).toEqual({ ok: false, error: "unavailable" });
+    expect(urls).toEqual([]);
+    expect(reads).toEqual([]);
+    expect(writes).toEqual([]);
+  });
   it("runs a whole confirmed report with no database write and no request but OpenAI's", async () => {
     const { saved, opened } = await runCall();
     expect(JSON.parse(saved.output).status).toBe("saved");

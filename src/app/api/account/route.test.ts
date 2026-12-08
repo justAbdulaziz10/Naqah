@@ -9,10 +9,11 @@ const call = (body: unknown, headers: Record<string, string> = { origin: "https:
   POST(new Request("https://naqah.test/api/account", { method: "POST", headers, body: JSON.stringify(body) }));
 
 describe("account route", () => {
-  beforeEach(() => { vi.clearAllMocks(); vi.stubEnv("NEXT_PUBLIC_NAQAH_ACCOUNT_DATA", "1"); });
+  beforeEach(() => { vi.clearAllMocks(); vi.stubEnv("NEXT_PUBLIC_NAQAH_ACCOUNT_DATA", "1"); vi.stubEnv("NEXT_PUBLIC_NAQAH_ACCOUNTS_OPEN", "1"); });
   afterEach(() => vi.unstubAllEnvs());
   it.each([undefined, "", "0", "true"])("is absent with flag %s, without invoking any account operation", async (flag) => {
     vi.stubEnv("NEXT_PUBLIC_NAQAH_ACCOUNT_DATA", flag);
+    vi.stubEnv("NEXT_PUBLIC_NAQAH_ACCOUNTS_OPEN", "1");
     for (const op of ["open", "load", "save"]) {
       const response = await call({ op, changes: [], farm: "created" });
       expect(response.status).toBe(404);
@@ -24,10 +25,17 @@ describe("account route", () => {
   });
   it("does not even parse a request body when disabled", async () => {
     vi.stubEnv("NEXT_PUBLIC_NAQAH_ACCOUNT_DATA", "0");
+    vi.stubEnv("NEXT_PUBLIC_NAQAH_ACCOUNTS_OPEN", "1");
     const request = new Request("https://naqah.test/api/account", { method: "POST", body: "not-json" });
     const parse = vi.spyOn(request, "json");
     expect((await POST(request)).status).toBe(404);
     expect(parse).not.toHaveBeenCalled();
+  });
+  it("stays unavailable when data exists but the separate account opening flag is off", async () => {
+    vi.stubEnv("NEXT_PUBLIC_NAQAH_ACCOUNT_DATA", "1");
+    vi.stubEnv("NEXT_PUBLIC_NAQAH_ACCOUNTS_OPEN", "0");
+    expect((await call({ op: "open" })).status).toBe(404);
+    expect(mock.open).not.toHaveBeenCalled();
   });
   it("refuses another site, and a request that names no origin", async () => {
     expect((await call({ op: "load" }, { origin: "https://evil.test", host: "naqah.test" })).status).toBe(403);

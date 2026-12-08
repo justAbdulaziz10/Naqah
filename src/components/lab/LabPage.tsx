@@ -1,7 +1,8 @@
 "use client";
 
-import { lazy, Suspense, useCallback, useMemo, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { SectionIntro, TryIt } from "@/components/guide/TryIt";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import {
@@ -12,6 +13,7 @@ import {
   type Workspace,
 } from "@/domain";
 import { scenarioAvailability } from "@/domain/conversation/availability";
+import { cleanLabVisit, type AutomaticClockJump } from "./cleanup";
 import { makePersonalizer, personalizeTree } from "@/domain/conversation/personalize";
 import { withDemoHeat } from "@/domain/weather";
 import { useI18n } from "@/i18n/client";
@@ -118,6 +120,7 @@ function DemoLab() {
   const t = useCallback((value: { ar: string; en: string }) => personalize(baseT(value)), [baseT, personalize]);
   const now = useNow();
   const lab = useLabCall();
+  const automaticClockJump = useRef<AutomaticClockJump | null>(null);
   const session = lab.session && lab.workspaceKey === ws?.createdAt ? lab.session : null;
   const selected = lab.selected;
   const baseline = lab.baseline;
@@ -125,6 +128,18 @@ function DemoLab() {
   const [simulatorOpen, setSimulatorOpen] = useState(Boolean(session));
   const [launch, setLaunch] = useState<LabLaunch | null>(null);
   const clearLaunch = useCallback(() => setLaunch(null), []);
+  // A simulated conversation is temporary. Leaving the Lab ends it and rolls back only its own clock jump.
+  useEffect(() => () => {
+    const labState = useLabCall.getState();
+    const workspaceState = useWorkspaceStore.getState();
+    const current = workspaceState.workspace;
+    if (current) {
+      const session = labState.workspaceKey === current.createdAt ? labState.session : null;
+      const clean = cleanLabVisit(current, session, automaticClockJump.current);
+      if (clean !== current) workspaceState.setWorkspace(clean);
+    }
+    labState.patch({ speak: false, session: null, workspaceKey: null, callStartedAt: null, baseline: [] });
+  }, []);
 
   if (!ws || !availability) return null;
 
@@ -135,22 +150,54 @@ function DemoLab() {
   const sessionActive = Boolean(session && !session.done);
 
   function advance(ms: number) {
+    automaticClockJump.current = null;
     update((current) => advanceClock(current, ms));
   }
 
   function jumpNextDay() {
+    automaticClockJump.current = null;
     const target = atRiyadhTime(now, 17, 0, 1);
     update((current) => setClockTo(current, target));
   }
 
+  function setAutomaticClock(target: Date) {
+    update((current) => {
+      const next = setClockTo(current, target);
+      if (next.clockOffsetMs !== current.clockOffsetMs) {
+        automaticClockJump.current = { from: current.clockOffsetMs, to: next.clockOffsetMs };
+      }
+      return next;
+    });
+  }
+
   function jumpToCall() {
     const next = reportCallAvailability.next;
-    if (next) update((current) => setClockTo(current, next));
+    if (next) setAutomaticClock(next);
   }
 
   function simulateHeat() {
     update((current) => withDemoHeat(current, now));
   }
+
+  /**
+   * «جرّبها»: the report call, playing with the speaker on. If the call is not due yet, the demo clock
+   * moves to its time first (the same jump as "Go to the call time"), so it always starts.
+   */
+  function playReportCall() {
+    lab.patch({ speak: true });
+    if (session && !session.done) return;
+    const call = reportCallAvailability;
+    const at = call.due || call.active ? now : call.next ?? atRiyadhTime(now, 17, 0, 1);
+    if (at.getTime() !== now.getTime()) setAutomaticClock(at);
+    lab.patch({ selected: "report_call" });
+    setLaunch({ scenario: "report_call", now: at, pickUp: true });
+    setSimulatorOpen(true);
+    requestAnimationFrame(() => {
+      const phone = document.querySelector<HTMLElement>("[data-tour='lab']");
+      phone?.scrollIntoView({ block: "start", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    });
+  }
+  const reportBlocked = reportCallAvailability.block === "no_worker_phone" || reportCallAvailability.block === "no_questions";
 
   function openSimulator() {
     setLaunch({ scenario: selected, now });
@@ -161,12 +208,12 @@ function DemoLab() {
     <div className="space-y-6">
       <header className="flex flex-col gap-1">
         <h1 className="text-[2rem] font-semibold leading-tight tracking-[-0.02em] text-espresso sm:text-[2.5rem]">{m.lab.title}</h1>
-        <p className="max-w-2xl text-sm leading-relaxed text-muted">
+        <SectionIntro className="mt-0" action={<TryIt label={baseMessages.app.guide.lab.try} onTry={playReportCall} disabled={reportBlocked} />}>
           {m.lab.subtitle}{" "}
-          <Link href={`${href("/app/settings")}#settings-plan`} className="inline-flex min-h-11 items-center font-semibold text-brown underline decoration-stone underline-offset-4 hover:decoration-brown">
+          <Link href={`${href("/app/settings")}#settings-plan`} className="inline-flex min-h-11 items-center font-semibold text-muted underline decoration-stone underline-offset-4 hover:text-espresso hover:decoration-espresso">
             {m.lab.comparePlans}
           </Link>
-        </p>
+        </SectionIntro>
       </header>
 
       <LabScenarioPicker plan={ws.settings.plan} selected={selected} sessionActive={sessionActive || Boolean(launch)} onSelect={(value) => lab.patch({ selected: value })} m={m} />
@@ -199,7 +246,7 @@ function DemoLab() {
           <p className="text-sm leading-relaxed text-info">{m.lab.languageNote(t(WORKER_LANGUAGES.find((item) => item.id === ws.settings.worker.language)?.label ?? { ar: "", en: "" }))}</p>
         ) : null}
         </div>
-        <div className="order-1 min-w-0 space-y-4 lg:order-none">
+        <div data-tour="lab" className="order-1 min-w-0 scroll-mt-24 space-y-4 lg:order-none">
           {simulatorOpen ? (
             <>
               <Suspense fallback={<div className="min-h-[390px] rounded-2xl border border-stone/70 bg-cream" role="status" aria-label={m.lab.phone.callReady} />}>

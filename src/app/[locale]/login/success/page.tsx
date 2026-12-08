@@ -8,6 +8,7 @@ import { isLocale } from '@/i18n/config';
 import { getMessages } from '@/i18n/messages';
 import { getOwner } from '@/lib/supabase/server';
 import { safeReturnPath } from '@/lib/supabase/auth-input';
+import { ACCOUNT_DATA } from '@/components/entry/paths';
 
 export async function generateMetadata({ params }: PageProps<'/[locale]/login/success'>): Promise<Metadata> {
   const { locale } = await params;
@@ -18,6 +19,7 @@ type Props = { params: Promise<{ locale: string }>; searchParams: Promise<{ next
 async function VerifiedOwner({ params, searchParams }: Props) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
+  if (!ACCOUNT_DATA) redirect(`/${locale}?notice=accounts-paused`);
   const m = getMessages(locale).auth;
   const { user, unavailable } = await getOwner();
   const next = safeReturnPath((await searchParams).next);
@@ -25,7 +27,7 @@ async function VerifiedOwner({ params, searchParams }: Props) {
   if (!user) redirect(`/${locale}/login${next ? `?next=${encodeURIComponent(next)}` : ''}`);
   if (next) redirect(next);
   // With account data on, the dashboard decides between setup and the farm: no extra stop here.
-  if (process.env.NEXT_PUBLIC_NAQAH_ACCOUNT_DATA === '1') redirect(`/${locale}/app`);
+  if (ACCOUNT_DATA) redirect(`/${locale}/app`);
   return <AuthFrame>
     <AuthHeading title={m.signedIn} lead={m.successBody} />
     <div className="mt-7 flex flex-col gap-3"><ButtonLink size="lg" href={`/${locale}/app`}>{m.continue}</ButtonLink><LogoutButton /><ButtonLink variant="ghost" href={`/${locale}`}>{m.home}</ButtonLink></div>

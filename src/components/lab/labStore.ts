@@ -19,6 +19,8 @@ interface LabCallState {
   workspaceKey: string | null;
   baseline: string[];
   callStartedAt: number | null;
+  /** The phone's speaker: lines are read aloud in NAQAH's and the worker's voices. */
+  speak: boolean;
   patch: (value: Partial<Omit<LabCallState, "patch">>) => void;
 }
 
@@ -28,5 +30,6 @@ export const useLabCall = create<LabCallState>()((set) => ({
   workspaceKey: null,
   baseline: [],
   callStartedAt: null,
+  speak: false,
   patch: (value) => set(value),
 }));

@@ -31,6 +31,7 @@ export function EntryActionsClient({
   const identity = useNavigationIdentity(initialIdentity);
   // Set-up is prefetched on intent, not on sight, so it never competes with the landing's first paint.
   const start = getStartedPath(locale);
+  const demoPath = href("/app");
   const intent = { prefetch: false, onPointerEnter: () => router.prefetch(start), onFocus: () => router.prefetch(start), onTouchStart: () => router.prefetch(start) } as const;
   if (ACCOUNT_DATA && identity.status === "signedIn") {
     return (
@@ -46,9 +47,15 @@ export function EntryActionsClient({
         {m.landing.setUp}
         {arrow}
       </Link>
-      {demoClassName ? (
+      {!demoClassName ? null : ACCOUNT_DATA ? (
+        // With accounts on, a signed-out visitor's app shows the sign-in path, so the sample is started here.
         <DemoAction plain className={demoClassName}>{m.common.actions.startDemo}</DemoAction>
-      ) : null}
+      ) : (
+        // A plain link: the app opens the lived-in sample by itself when this browser has no ranch yet.
+        <Link href={demoPath} className={demoClassName} prefetch={false} onPointerEnter={() => router.prefetch(demoPath)} onFocus={() => router.prefetch(demoPath)} onTouchStart={() => router.prefetch(demoPath)}>
+          {m.common.actions.startDemo}
+        </Link>
+      )}
     </>
   );
 }

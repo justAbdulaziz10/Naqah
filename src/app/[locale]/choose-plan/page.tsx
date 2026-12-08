@@ -33,7 +33,7 @@ async function ChoosePlanContent({ params, searchParams }: Props) {
   if (!isLocale(rawLocale)) notFound();
   const locale: Locale = rawLocale;
   const m = getMessages(locale);
-  if (!ACCOUNT_DATA) redirect(`/${locale}/start`);
+  if (!ACCOUNT_DATA) redirect(`/${locale}?notice=accounts-paused`);
 
   const query = await searchParams;
   const rawNext = Array.isArray(query.next) ? query.next.length === 1 ? query.next[0] : null : query.next;

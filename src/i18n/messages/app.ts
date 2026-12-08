@@ -3,6 +3,57 @@ import { defineMessages } from "../types";
 /** Strings owned by the owner dashboard. Keep en and ar keys identical. */
 export const app = defineMessages({
   en: {
+    guide: {
+      overview: {
+        intro: (worker: string) => `Your ranch at a glance, from ${worker}'s latest report.`,
+        try: (camel: string) => `Open ${camel}'s record`,
+        tryReport: "Open the latest report",
+      },
+      herd: {
+        intro: (worker: string) => `Every camel by name, with its health as ${worker} last reported it.`,
+        try: (camel: string) => `See ${camel}'s story`,
+      },
+      tickets: {
+        intro: (worker: string) => `What you asked ${worker} for on your call, and where each one stands.`,
+        try: "See a task that closed",
+      },
+      calls: {
+        intro: "Every call NAQAH placed or took, and what was saved from it.",
+        try: (worker: string) => `See the evening ${worker} didn't answer`,
+        tryReport: "Open the latest report",
+      },
+      settings: {
+        intro: "When NAQAH calls, what it asks and who is on the ranch. Changes save as you go and show in the week right away.",
+        try: (worker: string, time: string) => `Move ${worker}'s call to ${time}`,
+        undo: (time: string) => `Put it back to ${time}`,
+        moved: (time: string) => `The call is now at ${time}. The week shows it.`,
+      },
+      lab: {
+        try: "Play the report call with sound",
+      },
+      tour: {
+        offer: "A quick tour? One minute.",
+        offerBody: "A few short stops through the sample ranch. Leave any time.",
+        start: "Start the tour",
+        later: "Not now",
+        next: "Next",
+        back: "Back",
+        finish: "Done",
+        play: "Play it",
+        close: "Close the tour",
+        restart: "Take the quick tour again",
+        progress: (step: number, total: number) => `${step} of ${total}`,
+        stops: {
+          answer: { title: "The answer comes first", body: "The ranch's name and how it is, in one sentence from the latest report. Everything else waits below." },
+          week: { title: "The week of calls", body: "One report call a day. A filled mark means the report arrived; a ring is still to come." },
+          herd: { title: "The herd", body: (worker: string) => `Each camel by name, its health in words as ${worker} last reported it. Open one to read its story.` },
+          tasks: { title: "Tasks", body: (worker: string) => `What you ask for on your call becomes a task. It closes only when ${worker} says it's done.` },
+          calls: { title: "Calls", body: (worker: string) => `Every call and what it saved. If ${worker} doesn't answer, NAQAH tries 3 times, 20 minutes apart.` },
+          lab: { title: "Hear it yourself", body: (worker: string) => `Play the report call: NAQAH's voice and ${worker}'s, with you answering for him.` },
+          end: { title: "Ready for your own ranch?", body: "Everything here is a sample. Set up your ranch in a few minutes, or keep looking around." },
+        },
+      },
+    },
     overview: {
       unnamedWorker: "the worker",
       noUpdate: "No update yet",
@@ -108,7 +159,7 @@ export const app = defineMessages({
         callOff: "Real calls aren't switched on for this site yet.",
         checking: "Checking calling…",
         simulated: "In the Call Lab. Nothing is dialled and nothing is charged.",
-        realDemo: "Needs a signed-in ranch with calling on.",
+        realDemo: "Real calls need a ranch account, and accounts are paused for now.",
         signIn: "Open your ranch to call your worker",
         practice: "A practice call on a copy of your ranch. Nothing is dialled, charged or saved.",
       },
@@ -342,6 +393,57 @@ export const app = defineMessages({
     },
   },
   ar: {
+    guide: {
+      overview: {
+        intro: (worker: string) => `خلاصة عزبتك من آخر تقرير قاله ${worker}.`,
+        try: (camel: string) => `افتح ملف ${camel}`,
+        tryReport: "افتح آخر تقرير",
+      },
+      herd: {
+        intro: (worker: string) => `كل ناقة باسمها، وحالها مثل ما قاله ${worker} في آخر تقرير.`,
+        try: (camel: string) => `شوف قصة ${camel}`,
+      },
+      tickets: {
+        intro: (worker: string) => `اللي طلبته من ${worker} في مكالمتك، ووين وصل كل طلب.`,
+        try: "شوف مهمة انقفلت",
+      },
+      calls: {
+        intro: "كل مكالمة سوّتها ناقة أو جتها، ووش انحفظ منها.",
+        try: (worker: string) => `شوف المسا اللي ما رد فيه ${worker}`,
+        tryReport: "افتح آخر تقرير",
+      },
+      settings: {
+        intro: "متى تتصل ناقة، وش تسأل، ومين في العزبة. التغيير ينحفظ على طول ويبان في الأسبوع.",
+        try: (worker: string, time: string) => `خلّ مكالمة ${worker} الساعة ${time}`,
+        undo: (time: string) => `رجّعها ${time}`,
+        moved: (time: string) => `صارت المكالمة ${time}، وتبان في الأسبوع.`,
+      },
+      lab: {
+        try: "شغّل مكالمة التقرير بالصوت",
+      },
+      tour: {
+        offer: "جولة سريعة؟ دقيقة وحدة",
+        offerBody: "وقفات قصيرة في العزبة النموذجية، وتطلع منها متى ما بغيت.",
+        start: "ابدأ الجولة",
+        later: "مو الحين",
+        next: "التالي",
+        back: "رجوع",
+        finish: "خلصنا",
+        play: "شغّلها",
+        close: "سكّر الجولة",
+        restart: "خذ الجولة السريعة من جديد",
+        progress: (step: number, total: number) => `${step} من ${total}`,
+        stops: {
+          answer: { title: "الجواب أول", body: "اسم العزبة وحالها في جملة وحدة من آخر تقرير. وكل شي ثاني تحت." },
+          week: { title: "أسبوع المكالمات", body: "مكالمة تقرير كل يوم. العلامة المعبّاة وصل تقريرها، والحلقة لسا جاية." },
+          herd: { title: "الحلال", body: (worker: string) => `كل ناقة باسمها، وحالها بالكلام مثل ما قاله ${worker}. افتح أي وحدة وتشوف قصتها.` },
+          tasks: { title: "المهام", body: (worker: string) => `اللي تطلبه في مكالمتك يصير مهمة، وما تنقفل إلا إذا قال ${worker} إنها تمّت.` },
+          calls: { title: "المكالمات", body: (worker: string) => `كل مكالمة ووش انحفظ منها. وإذا ما رد ${worker}، تعيد ناقة 3 مرات بينها 20 دقيقة.` },
+          lab: { title: "اسمعها بنفسك", body: (worker: string) => `شغّل مكالمة التقرير: صوت ناقة وصوت ${worker}، وأنت تجاوب عنه.` },
+          end: { title: "جاهز لعزبتك؟", body: "كل اللي شفته عيّنة. جهّز عزبتك في دقايق، أو كمّل تتفرج." },
+        },
+      },
+    },
     overview: {
       unnamedWorker: "العامل",
       noUpdate: "ما وصلنا تحديث بعد",
@@ -447,7 +549,7 @@ export const app = defineMessages({
         callOff: "الاتصال الحقيقي مو مفعّل على هذي النسخة للحين.",
         checking: "نتأكد من الاتصال…",
         simulated: "في مختبر المكالمات. ما نتصل على أحد وما فيه رسوم.",
-        realDemo: "يحتاج عزبة مسجّلة بحساب، والاتصال فيها مفعّل.",
+        realDemo: "المكالمة الحقيقية تحتاج حساب للعزبة، والحسابات متوقفة مؤقتًا.",
         signIn: "ادخل على عزبتك عشان تتصل على عاملك",
         practice: "مكالمة تجريبية على نسخة من عزبتك. ما نتصل على أحد، ولا فيه رسوم، ولا ينحفظ شي.",
       },
@@ -465,7 +567,7 @@ export const app = defineMessages({
       answerCalm: (worker: string) => `كل شي تمام، حسب تقرير ${worker}`,
       answerPartial: (worker: string) => `ما فيه ملاحظات، بس بعض أجوبة ${worker} غير معروفة`,
       answerCalmOld: (worker: string) => `ما فيه ملاحظات في آخر تقرير من ${worker}`,
-      moreBelow: (count: number) => (count === 1 ? "وفيه أمر ثاني تحت" : count === 2 ? "وفيه أمرين ثانيين تحت" : `وفيه ${count} أمور ثانية تحت`),
+      moreBelow: (count: number) => (count === 1 ? "وفيه شي ثاني تحت" : count === 2 ? "وفيه شيئين ثانيين تحت" : `وفيه ${count} أشياء ثانية تحت`),
       fromReport: (worker: string) => `تقرير ${worker}`,
       lastVerified: "آخر تقرير مؤكد",
       callsYou: "ناقة تتصل عليك",
@@ -571,7 +673,7 @@ export const app = defineMessages({
     tasks2: {
       stepsLabel: (asked: string, reminded: string, confirmed: string) => `أُعطيت ${asked}؛ التذكير ${reminded}؛ التأكيد ${confirmed}`,
       asked: "أُعطيت",
-      reminded: "ذُكّر",
+      reminded: "انذكر له",
       confirmed: "أُكّدت",
       notYet: "لسا",
       done: "تم",
@@ -582,7 +684,7 @@ export const app = defineMessages({
       outcomeNoAnswer: "وما رد",
       outcomeRejected: "وما قُبلت",
       outcomeConnected: "وتمت",
-      thisWeek: (count: number) => (count === 0 ? "ما فيه مكالمات هذا الأسبوع." : count === 1 ? "مكالمة واحدة هذا الأسبوع." : count === 2 ? "مكالمتان هذا الأسبوع." : `${count} مكالمات هذا الأسبوع.`),
+      thisWeek: (count: number) => (count === 0 ? "ما فيه مكالمات هذا الأسبوع." : count === 1 ? "مكالمة واحدة هذا الأسبوع." : count === 2 ? "مكالمتين هذا الأسبوع." : count <= 10 ? `${count} مكالمات هذا الأسبوع.` : `${count} مكالمة هذا الأسبوع.`),
     },
     tickets: {
       title: "المهام",
