@@ -2,8 +2,7 @@
 
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
-import { createOnboardingSample } from "@/components/setup/draft";
-import type { Locale, Plan, Workspace } from "@/domain";
+import { createEmptyWorkspace, type Locale, type Plan, type Workspace } from "@/domain";
 
 interface OnboardingState {
   draft: Workspace | null;
@@ -35,8 +34,9 @@ export const useOnboardingStore = create<OnboardingState>()(persist(
   (set, get) => ({
     draft: null,
     setDraft: (draft) => set({ draft }),
-    start: (locale, plan = "basic") => {
-      if (!get().draft) set({ draft: createOnboardingSample(locale, plan) });
+    // A new ranch starts empty: the owner's own setup never inherits the sample's people or numbers.
+    start: (_locale, plan = "basic") => {
+      if (!get().draft) set({ draft: createEmptyWorkspace(plan) });
     },
     update: (fn) => {
       const draft = get().draft;

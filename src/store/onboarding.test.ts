@@ -26,6 +26,18 @@ describe("separate onboarding draft", () => {
     expect(ONBOARDING_STORAGE_KEY).not.toBe("naqah-workspace-v1");
   });
 
+  it("starts a new ranch empty, never with the sample's workers or numbers", () => {
+    useWorkspaceStore.getState().setWorkspace(createDemoWorkspace("en", "ultimate"));
+    useOnboardingStore.getState().start("en", "basic");
+
+    const draft = useOnboardingStore.getState().draft!;
+    const empty = createEmptyWorkspace("basic");
+    expect([draft.settings.worker.name, draft.settings.worker.phone]).toEqual([empty.settings.worker.name, empty.settings.worker.phone]);
+    expect(draft.settings.farm.name).toBe(empty.settings.farm.name);
+    expect(draft.settings.herdCount ?? null).toBe(empty.settings.herdCount ?? null);
+    expect(draft.camels).toEqual([]);
+  });
+
   it("moves an old partial workspace into the draft store without replacing an existing draft", () => {
     const partial = createEmptyWorkspace("basic");
     partial.settings.farm.name = "My ranch";
