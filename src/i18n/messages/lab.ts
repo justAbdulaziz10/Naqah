@@ -76,7 +76,7 @@ export const lab = defineMessages({
       },
     },
     scenarios: {
-      reportCall: { title: "NAQAH calls Ahmed for the report", short: "Report call", detail: "The scheduled call, simulated. Ahmed answers, or it rings out." },
+      reportCall: { title: "NAQAH calls Ahmed for the report", short: "Report call", detail: "The scheduled call. Ahmed answers, or it rings out." },
       workerInbound: { title: "Ahmed calls NAQAH", short: "Ahmed calls in", detail: "A missed message, a missed report call, or “we’ll call you”." },
       workerOutbound: { title: "NAQAH calls Ahmed with a message", short: "Message to Ahmed", detail: "A follow-up call on the Ultimate plan." },
       ownerInquiry: { title: "Owner calls NAQAH", short: "Owner inquiry", detail: "Ask about the latest stored ranch data." },
@@ -275,7 +275,7 @@ export const lab = defineMessages({
       },
     },
     scenarios: {
-      reportCall: { title: "ناقة تتصل بأحمد للتقرير", short: "مكالمة التقرير", detail: "المكالمة المجدولة، محاكاة. يرد أحمد أو ما يرد." },
+      reportCall: { title: "ناقة تتصل بأحمد للتقرير", short: "مكالمة التقرير", detail: "المكالمة المجدولة. يرد أحمد أو ما يرد." },
       workerInbound: { title: "أحمد يتصل بناقة", short: "أحمد يتصل", detail: "رسالة فائتة، أو مكالمة تقرير فائتة، أو «بنتصل عليك»." },
       workerOutbound: { title: "ناقة توصل رسالة لأحمد", short: "رسالة لأحمد", detail: "مكالمة متابعة في الباقة المتكاملة." },
       ownerInquiry: { title: "المالك يتصل بناقة", short: "استفسار المالك", detail: "الاستفسار عن آخر المعلومات المحفوظة." },
@@ -392,7 +392,7 @@ export const lab = defineMessages({
     languageNote: (language: string) => `بنحتفظ بـ${language} في بيانات العامل، لكن المكالمات وهذي المعاينة حالياً بالعربية أو الإنجليزية.`,
     emergency: {
       title: "اتصالات الطوارئ تذهب للمالك مباشرة",
-      detail: (owner: string) => "أحمد يتصل بـ" + owner + " مباشرة. ناقة لا ترسل استجابة للطوارئ.",
+      detail: (owner: string) => "أحمد يتصل بـ" + owner + " مباشرة. ناقة ما تطلب نجدة ولا إسعاف بنفسها.",
     },
     empty: {
       workspaceTitle: "جهّز عزبة العرض أولاً",

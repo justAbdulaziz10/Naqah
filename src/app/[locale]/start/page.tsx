@@ -139,7 +139,12 @@ function Onboarding() {
     const invalid = stepNeedsFixing(current, ws!) || Boolean(document.querySelector("main [aria-invalid='true']"));
     if (invalid) {
       setShowErrors(true);
-      requestAnimationFrame(() => document.querySelector<HTMLElement>("main [aria-invalid='true']")?.focus());
+      // Centre the field so its message is not hidden behind the phone's sticky Continue bar.
+      requestAnimationFrame(() => {
+        const field = document.querySelector<HTMLElement>("main [aria-invalid='true']");
+        field?.focus({ preventScroll: true });
+        field?.scrollIntoView({ block: "center" });
+      });
       return;
     }
     go(step + 1);

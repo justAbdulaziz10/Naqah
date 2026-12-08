@@ -248,7 +248,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <div className={cn("ms-auto flex items-center", !(voiceLab && testCall) && "gap-1")}>
               {!account && !isActive("/app/lab") && !isActive("/app") ? (
                 <Link href={href("/app/lab")} prefetch={false} aria-label={m.common.demo.simulateCall} title={m.common.demo.simulateCall} className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-brown hover:bg-espresso/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brown sm:hidden">
-                  <PhoneOutgoing size={16} aria-hidden />
+                  <PhoneOutgoing size={20} aria-hidden />
                 </Link>
               ) : null}
               <LocaleSwitcher compact />
