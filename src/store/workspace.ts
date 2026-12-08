@@ -10,7 +10,7 @@
 import { useEffect, useState } from "react";
 import { create } from "zustand";
 import { persist, type PersistStorage, type StorageValue } from "zustand/middleware";
-import { createEmptyWorkspace, isCompleteCallSchedule, nowFor, retainDemoHistory, type Locale, type Plan, type Workspace } from "@/domain";
+import { createEmptyWorkspace, isCompleteCallSchedule, nowFor, retainDemoHistory, sampleContentLocale, type Locale, type Plan, type Workspace } from "@/domain";
 import { CURRENT_DEMO_VERSION } from "@/domain/sampleVersion";
 import { isAccountWorkspace } from "@/lib/account/types";
 import { ACCOUNT_DATA } from "@/components/entry/paths";
@@ -38,7 +38,7 @@ export function shouldRefreshSample(workspace: Workspace | null, locale: Locale)
   if (!workspace || !isSampleRanch(workspace)) return false;
   return workspace.demoVersion !== CURRENT_DEMO_VERSION
     || !workspace.setupComplete
-    || workspace.settings.worker.language !== locale
+    || workspace.demoLocale !== locale
     || !isCompleteCallSchedule(workspace.settings.plan, workspace.settings.callSchedule)
     || !isCompleteCallSchedule(workspace.settings.plan, workspace.settings.ownerCallSchedule);
 }
@@ -49,10 +49,15 @@ export async function migratePersistedWorkspace(persisted: unknown, version: num
   const state = persisted as Persisted;
   if (!state?.workspace) return state;
   let workspace = state.workspace;
-  const locale = workspace.settings.worker.language === "en" ? "en" : "ar";
+  const locale = sampleContentLocale(workspace) ?? (workspace.settings.worker.language === "en" ? "en" : "ar");
   if (shouldRefreshSample(workspace, locale)) {
+    // Leave incomplete work in place until AppShell copies it into the separate onboarding draft.
+    // Replacing it during zustand hydration happens before that preservation hook can run.
+    if (!workspace.setupComplete) return { ...state, workspace };
     const { createLivedInDemoWorkspace } = await import("@/domain/demoHistory");
+    const workerLanguage = workspace.settings.worker.language;
     workspace = createLivedInDemoWorkspace(locale, workspace.settings.plan, new Date());
+    workspace.settings.worker.language = workerLanguage;
   }
   return { ...state, workspace };
 }
@@ -204,8 +209,13 @@ export const useWorkspaceStore = create<WorkspaceState>()(
       },
       startDemo: async (locale, plan = "ultimate") => {
         if (accountLink.active) return;
+        const previous = get().workspace;
         const { createLivedInDemoWorkspace } = await import("@/domain/demoHistory");
-        if (!accountLink.active) set({ workspace: createLivedInDemoWorkspace(locale, plan, new Date()) });
+        if (!accountLink.active) {
+          const sample = createLivedInDemoWorkspace(locale, plan, new Date());
+          if (previous && isSampleRanch(previous)) sample.settings.worker.language = previous.settings.worker.language;
+          set({ workspace: sample });
+        }
       },
       startOnboarding: (plan) => {
         if (!accountLink.active) set({ workspace: createEmptyWorkspace(plan) });

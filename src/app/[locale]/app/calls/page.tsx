@@ -5,7 +5,7 @@ import { ArrowRight, Check, CheckCircle, Minus, WarningCircle, X } from "@phosph
 import { EmptyState, OutcomeBadge } from "@/components/dashboard/DashboardPrimitives";
 import { GroupLabel, PageHeader } from "@/components/dashboard/PageHeader";
 import { ReportSheet } from "@/components/dashboard/ReportSheet";
-import { callEntries, type CallChain, type CallGroup, type ReportStory } from "@/components/dashboard/callStories";
+import { callEntries, missedBeforeDelivery, type CallChain, type CallGroup, type ReportStory } from "@/components/dashboard/callStories";
 import { useHashTarget } from "@/components/dashboard/useHashTarget";
 import { CALL_ATTEMPTS } from "@/components/dashboard/callStatus";
 import { callKindLabel } from "@/components/dashboard/callLabels";
@@ -92,7 +92,7 @@ function StoryRow({ story, worker, onOpen }: { story: ReportStory; worker: strin
     // A delivery on a later date says its day, so a morning retry never reads as before the report.
     const when = (at: string) => (sameDay(at, story.call.at) ? fmt.time(at) : fmt.dateTime(at, { day: undefined, month: undefined }));
     // Calls that missed before the one that got through stay said, so a retry never hides what failed.
-    const missedBefore = story.deliveries.flat().filter((call) => call.outcome !== "completed" && Date.parse(call.at) < Date.parse(done?.at ?? "")).length;
+    const missedBefore = missedBeforeDelivery(story.deliveries, done);
     steps.push(done
       ? { key: "back", title: worker, detail: missedBefore ? v.deliveredAfter(fmt.number(missedBefore), when(done.at)) : v.delivered(when(done.at)), state: "done" }
       : { key: "back", title: worker, detail: delivery.length >= CALL_ATTEMPTS ? v.deliveryFailed : v.deliveryMissed, state: "missed" });

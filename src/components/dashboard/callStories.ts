@@ -38,6 +38,14 @@ export interface CallChain {
 
 export type CallEntry = ReportStory | CallChain;
 
+/** Count only failures in the same instruction batch that eventually connected. */
+export function missedBeforeDelivery(deliveries: CallLog[][], done: CallLog | undefined): number {
+  if (!done) return 0;
+  const delivery = deliveries.find((chain) => chain.includes(done));
+  if (!delivery) return 0;
+  return delivery.filter((call) => call.outcome !== "completed" && time(call.at) < time(done.at)).length;
+}
+
 const time = (iso: string) => Date.parse(iso);
 
 /** Calls only Ultimate makes. Old rows on a Basic ranch stay out of its call history. */

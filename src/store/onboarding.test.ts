@@ -48,4 +48,16 @@ describe("separate onboarding draft", () => {
     preserveLegacyOnboardingDraft(nextPartial);
     expect(useOnboardingStore.getState().draft).toEqual(partial);
   });
+
+  it("keeps owner edits from an unfinished legacy sample in the onboarding draft", () => {
+    const legacy = createDemoWorkspace("en", "ultimate");
+    legacy.setupComplete = false;
+    legacy.settings.owner.name = "Aisha";
+    legacy.settings.herdCount = 37;
+    preserveLegacyOnboardingDraft(legacy);
+    expect(useOnboardingStore.getState().draft).toMatchObject({
+      setupComplete: false,
+      settings: { owner: { name: "Aisha" }, herdCount: 37 },
+    });
+  });
 });

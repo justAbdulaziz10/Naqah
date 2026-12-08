@@ -20,7 +20,7 @@ export function isCallTime(value: string): boolean {
 /** Basic needs a day and a time; Ultimate needs only the time. */
 export function isCompleteCallSchedule(plan: Plan, schedule: CallSchedule | null | undefined): boolean {
   if (!schedule || !isCallTime(schedule.time)) return false;
-  return plan === "ultimate" || schedule.day !== null;
+  return plan === "ultimate" || (Number.isInteger(schedule.day) && schedule.day! >= 0 && schedule.day! <= 6);
 }
 
 /** The next scheduled call strictly after `now`, or null while the schedule is unfinished. */

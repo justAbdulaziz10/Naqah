@@ -36,6 +36,9 @@ function addDemoHistory(ws: Workspace, locale: Locale, realNow: Date): Workspace
   const birthIndex = ultimate ? count - 7 : -1;
   const wadha = ws.camels[0];
   const mozna = ws.camels[2];
+  const nextDemoCall = nextScheduledCall(realNow, ws.settings.plan, ws.settings.callSchedule);
+  const latestRecordedAt = Math.max(...ws.reports.map((report) => Date.parse(report.at)), ...ws.calls.map((call) => Date.parse(call.at)), realNow.getTime());
+  const demoNow = new Date(Math.max(nextDemoCall ? nextDemoCall.getTime() - 2 * MINUTE : realNow.getTime(), latestRecordedAt + 10 * MINUTE));
 
   ws.reports = [];
   ws.calls = [];
@@ -124,7 +127,7 @@ function addDemoHistory(ws: Workspace, locale: Locale, realNow: Date): Workspace
           : null;
       const reportDay = atRiyadhTime(slot, 17, 8);
       const healthAnswer = index === slots.length - 1
-        ? { ar: "وضحة تعبانة وما أكلت من أمس، ومزنة تتعافى بعد الوعكة", en: "Wadha is tired and hasn't eaten since yesterday; Mozna is recovering after her illness" }
+        ? { ar: "وضحة تعبانة وما أكلت من أمس، وشعلة تحت المتابعة، ومزنة تتعافى بعد الوعكة", en: "Wadha is tired and hasn't eaten since yesterday; Shaala is under watch; Mozna is recovering after her illness" }
         : index === sickIndex
           ? { ar: "مزنة خاملة وتحتاج متابعة", en: "Mozna is lethargic and needs watching" }
           : index === recoveredIndex
@@ -268,12 +271,10 @@ function addDemoHistory(ws: Workspace, locale: Locale, realNow: Date): Workspace
 
     // Keep the existing Call Lab task exactly as authored; its wording is a recorded voice line.
     const latestOwnerCall = new Date(atRiyadhTime(slots.at(-1)!, 19, 0).getTime() + 3 * MINUTE);
-    const nextDemoCall = nextScheduledCall(realNow, ws.settings.plan, ws.settings.callSchedule);
-    const demoNow = nextDemoCall ? new Date(nextDemoCall.getTime() - 2 * MINUTE) : realNow;
     const dueLaterToday = new Date(demoNow.getTime() + HOUR);
     const openBatch = submitOwnerInstructionBatch(ws, latestOwnerCall, [
       { message: ar ? "انقل وضحة للحظيرة المظللة وراقب أكلها" : "Move Wadha to the shaded pen and watch her eating", actionable: true, scheduledFor: null },
-      { message: ar ? "تفقد السقاية بكرة" : "Check the water trough tomorrow", actionable: true, scheduledFor: iso(atRiyadhTime(realNow, 17, 0, 1)) },
+      { message: ar ? "تفقد السقاية بكرة" : "Check the water trough tomorrow", actionable: true, scheduledFor: iso(atRiyadhTime(demoNow, 17, 0, 1)) },
       { message: ar ? "افحص تثبيت المظلة بعد العصر" : "Check the shade structure anchors this evening", actionable: true, scheduledFor: iso(dueLaterToday) },
       { message: ar ? "السقاية الاحتياطية ممتلئة عند المستودع" : "The spare water tank is full by the store", actionable: false, scheduledFor: null },
     ], "demo-open-tasks");
@@ -304,8 +305,8 @@ function addDemoHistory(ws: Workspace, locale: Locale, realNow: Date): Workspace
   ws.lastUpdateAt = ws.reports.at(-1)?.at ?? null;
   ws.camels[2].healthNote = ar ? "تتعافى بعد الوعكة الأخيرة" : "Recovering after her recent illness";
   ws.demoVersion = CURRENT_DEMO_VERSION;
-  const nextDemoCall = nextScheduledCall(realNow, ws.settings.plan, ws.settings.callSchedule);
-  if (nextDemoCall) ws.clockOffsetMs = nextDemoCall.getTime() - 2 * MINUTE - realNow.getTime();
+  ws.demoLocale = locale;
+  ws.clockOffsetMs = demoNow.getTime() - realNow.getTime();
   return ws;
 }
 

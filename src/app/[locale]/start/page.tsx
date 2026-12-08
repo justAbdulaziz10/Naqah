@@ -182,6 +182,7 @@ function Onboarding() {
     const complete = (latest: Workspace): Workspace => ({
       ...latest,
       setupComplete: true,
+      ownerSetupCompleted: true,
       events: [...latest.events, {
         id: uid("evt"),
         at: new Date().toISOString(),

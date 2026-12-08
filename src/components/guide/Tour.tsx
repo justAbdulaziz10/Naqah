@@ -131,8 +131,11 @@ export function Tour() {
   const enabled = Boolean(ws) && !account;
   // The tour walks the lived-in sample; an owner's freshly set-up ranch has nothing to show yet.
   const farmName = ws?.settings.farm.name;
+  const ownerName = ws?.settings.owner.name;
+  const ownerPhone = ws?.settings.owner.phone;
+  const workerName = ws?.settings.worker.name;
   const workerPhone = ws?.settings.worker.phone;
-  const sample = useMemo(() => Boolean(ws) && isSampleRanch(ws), [farmName, workerPhone, plan]); // eslint-disable-line react-hooks/exhaustive-deps
+  const sample = useMemo(() => Boolean(ws) && isSampleRanch(ws), [farmName, ownerName, ownerPhone, workerName, workerPhone, plan]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Offered once, a moment after the first page settles; never over a page the visitor is busy on.
   useEffect(() => {

@@ -404,6 +404,10 @@ export interface Workspace {
   version: 1;
   /** Version of the disposable lived-in demo sample. Absent on older saved samples. */
   demoVersion?: number;
+  /** Locale used for generated sample content, independent of the worker's call language. */
+  demoLocale?: Locale;
+  /** Set when an owner finishes the guided setup; such a ranch is never treated as a sample. */
+  ownerSetupCompleted?: boolean;
   /** True once the owner finishes or skips the guided setup; call readiness is tracked separately. */
   setupComplete: boolean;
   createdAt: string;

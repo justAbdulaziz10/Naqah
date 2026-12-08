@@ -73,12 +73,12 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!hydrated || account) return;
+    if (ws && !ws.setupComplete) preserveLegacyOnboardingDraft(ws);
     if (ws && shouldRefreshSample(ws, locale)) {
       if (seedingDemo.current) return;
       seedingDemo.current = true;
       void startDemo(locale, ws.settings.plan).finally(() => { seedingDemo.current = false; });
     } else if (!ws || !ws.setupComplete) {
-      if (ws) preserveLegacyOnboardingDraft(ws);
       if (seedingDemo.current) return;
       seedingDemo.current = true;
       void startDemo(locale, setupDraft?.settings.plan).finally(() => { seedingDemo.current = false; });

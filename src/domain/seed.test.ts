@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { sameDay, riyadhParts } from "./clock";
-import { createDemoWorkspace, createEmptyWorkspace, SAMPLE_OWNER_PHONE, SAMPLE_WORKER_PHONE, withCurrentSampleContacts } from "./seed";
+import { createDemoWorkspace, createEmptyWorkspace, hasSampleIdentifiers, SAMPLE_OWNER_PHONE, SAMPLE_WORKER_PHONE, withCurrentSampleContacts } from "./seed";
 import { createLivedInDemoWorkspace } from "./demoHistory";
 import { undeliveredCalls } from "./alerts";
 import { callEntries } from "@/components/dashboard/callStories";
 import { estateMatters } from "@/components/dashboard/matters";
+import { camelNews } from "@/components/dashboard/camelNews";
 import { reportResources } from "@/components/dashboard/reportCoverageFacts";
 
 // Stands in for a number an older sample ranch saved; the real old numbers stay out of the repository.
@@ -27,6 +28,41 @@ describe("withCurrentSampleContacts", () => {
     own.settings.farm.name = "عزبة النخيل";
     own.settings.worker.phone = OLDER;
     expect(withCurrentSampleContacts(own)).toBe(own);
+  });
+});
+
+describe("sample identity", () => {
+  it("does not identify an owner's ranch by a reused sample phone or sample names", () => {
+    const own = createEmptyWorkspace("basic");
+    own.settings.owner.name = "Abdullah Al-Dosari";
+    own.settings.worker.name = "Ahmed";
+    own.settings.worker.phone = SAMPLE_WORKER_PHONE;
+    expect(hasSampleIdentifiers(own)).toBe(false);
+
+    own.settings.farm.name = "Al Safra Ranch";
+    own.settings.owner.phone = SAMPLE_OWNER_PHONE;
+    own.setupComplete = true;
+    own.ownerSetupCompleted = true;
+    expect(hasSampleIdentifiers(own)).toBe(false);
+    expect(withCurrentSampleContacts(own)).toBe(own);
+  });
+
+  it("recognizes an unmarked legacy sample by its farm, worker number, and full seeded camel set", () => {
+    const legacy = createDemoWorkspace("en", "ultimate");
+    delete legacy.demoVersion;
+    delete legacy.demoLocale;
+    legacy.settings.owner.name = "Owner changed in the earlier setup flow";
+    legacy.setupComplete = false;
+    expect(hasSampleIdentifiers(legacy)).toBe(true);
+  });
+
+  it("trusts the explicit marker on current samples", () => {
+    const demo = createDemoWorkspace("ar", "ultimate");
+    demo.settings.owner.name = "Edited owner";
+    demo.settings.worker.name = "Edited worker";
+    demo.settings.owner.phone = "changed";
+    demo.settings.worker.phone = "changed";
+    expect(hasSampleIdentifiers(demo)).toBe(true);
   });
 });
 
@@ -75,6 +111,8 @@ describe("lived-in demo history", () => {
     expect(ws.camels.filter((camel) => camel.updatedAt).every((camel) => Date.parse(camel.updatedAt!) < now.getTime())).toBe(true);
     expect(ws.calls.filter((call) => call.kind === "owner_notification").every((call) => Date.parse(call.at) < now.getTime())).toBe(true);
     expect(ws.events.filter((event) => event.text.en.includes(`${ws.settings.owner.name} didn't answer — NAQAH will try again in 20 minutes`))).toHaveLength(1);
+    const demoNow = now.getTime() + ws.clockOffsetMs;
+    expect(demoNow).toBeGreaterThan(Math.max(...ws.reports.map((report) => Date.parse(report.at)), ...ws.calls.map((call) => Date.parse(call.at))));
 
     const ownerCalls = ws.calls.filter((call) => call.kind === "owner_notification");
     expect(ownerCalls).toHaveLength(plan === "ultimate" ? 24 : 4);
@@ -94,6 +132,7 @@ describe("lived-in demo history", () => {
     expect(ws.camels[0]).toMatchObject({ health: "watch", healthNote: "تعبانة وما أكلت من أمس" });
     expect(ws.camels[2].health).toBe("healthy");
     expect(ws.camels.filter((camel) => camel.health === "watch").map((camel) => camel.id)).toContain(ws.camels[1].id);
+    expect(camelNews(ws, ws.camels[1])[0]?.reportId).toBe(latest.id);
     expect(ws.camels[2].healthNote).toContain("تتعافى");
     expect(ws.camels[3]).toMatchObject({ health: "unknown", certainty: "unknown", updatedAt: null });
     expect(ws.camels[7]).toMatchObject({ ageYears: 0, healthNote: "مولودة الأسبوع الماضي" });
@@ -121,6 +160,11 @@ describe("lived-in demo history", () => {
     expect(ws.calls.some((call) => call.kind === "worker_task_verification" && call.outcome === "completed")).toBe(true);
     expect(open.some((ticket) => ticket.instruction === "انقل وضحة للحظيرة المظللة وراقب أكلها" && ticket.scheduledFor === null)).toBe(true);
     expect(open.some((ticket) => ticket.scheduledFor && Date.parse(ticket.scheduledFor) > now.getTime())).toBe(true);
+    const demoNow = now.getTime() + ws.clockOffsetMs;
+    const tomorrowTask = open.find((ticket) => ticket.instruction === "تفقد السقاية بكرة");
+    expect(tomorrowTask?.scheduledFor).toBeTruthy();
+    expect(Date.parse(tomorrowTask!.scheduledFor!)).toBeGreaterThan(demoNow);
+    expect(Date.parse(tomorrowTask!.scheduledFor!)).toBeGreaterThan(Date.parse(tomorrowTask!.createdAt));
     expect(ws.calls.some((call) => call.kind === "worker_instruction" && call.outcome === "completed")).toBe(true);
     expect(open).toHaveLength(3);
     expect(closed).toHaveLength(5);
