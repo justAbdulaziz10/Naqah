@@ -19,10 +19,14 @@ export const PAGES = [
   "/app/settings",
   "/signup",
   "/login",
+  "/login/success",
+  "/login/callback",
   "/welcome",
   "/choose-plan",
   "/app/voice-lab",
 ];
+export const PAUSED_ACCOUNT_PAGES = ["/login", "/signup", "/login/success", "/login/callback", "/choose-plan"];
+export const REDIRECT_PAGES = [...PAUSED_ACCOUNT_PAGES, "/welcome"];
 export const VIEWPORTS = [
   { name: "m", width: 375, height: 812 },
   { name: "d", width: 1440, height: 900 },
@@ -82,38 +86,40 @@ async function runScreens() {
   const filter = process.argv[2];
   mkdirSync(OUT, { recursive: true });
 
-  let launchOptions;
-  if (process.env.CHROMIUM_PATH) {
-    launchOptions = { executablePath: process.env.CHROMIUM_PATH };
-  } else {
-    // If Playwright's pinned browser is absent, reuse a Chromium already installed in its standard cache.
-    const cached = findCachedChromiumExecutable();
-    if (cached) {
-      launchOptions = { executablePath: cached };
-      console.log(`[qa-screens] Using cached Chromium: ${cached}`);
-    }
-  }
-
-  const browser = await chromium.launch(launchOptions);
+  const browser = await chromium.launch({ channel: "chrome" });
   const problems = [];
   for (const locale of ["ar", "en"]) {
     for (const vp of VIEWPORTS) {
       const ctx = await browser.newContext({ viewport: vp, deviceScaleFactor: 1, locale: locale === "ar" ? "ar-SA" : "en-US" });
       const page = await ctx.newPage();
+      await page.addInitScript(() => localStorage.setItem("naqah-tour-v1", JSON.stringify({ state: "dismissed" })));
       page.on("pageerror", (e) => problems.push(`[${locale}/${vp.name}] pageerror: ${e.message}`));
       page.on("console", (msg) => {
         if (msg.type() === "error") problems.push(`[${locale}/${vp.name}] console: ${msg.text().slice(0, 200)}`);
       });
-      // Seed the sample farm through the real UI gate.
+      // A fresh demo entry seeds the lived-in sample from the browser store.
       await page.goto(`${BASE}/${locale}/app`, { waitUntil: "networkidle" });
       const demo = page.getByRole("button", { name: locale === "ar" ? "استكشف العرض التجريبي" : "Explore the demo" });
       if (await demo.count()) await demo.first().click();
-      await page.waitForTimeout(400);
+      await page.waitForFunction(() => {
+        const workspace = JSON.parse(localStorage.getItem("naqah-workspace-v1") ?? "null")?.state?.workspace;
+        return workspace?.setupComplete && workspace.reports?.length >= 20;
+      }, null, { timeout: 15_000 });
       for (const p of PAGES) {
         if (filter && !(p || "/home").includes(filter)) continue;
         const url = `${BASE}/${locale}${p}`;
         await page.goto(url, { waitUntil: "networkidle" });
         await page.waitForTimeout(900);
+        if (REDIRECT_PAGES.includes(p)) {
+          const expectedPath = `/${locale}`;
+          const landed = new URL(page.url());
+          const statusTexts = await page.locator("[role='status']").allInnerTexts();
+          const pausedText = locale === "ar" ? "الحسابات متوقفة مؤقتًا" : "Accounts are paused";
+          const hasPausedNotice = statusTexts.some((text) => text.includes(pausedText));
+          const noticeIsCorrect = p === "/welcome" || landed.searchParams.get("notice") === "accounts-paused" || hasPausedNotice;
+          const redirected = landed.pathname === expectedPath && noticeIsCorrect;
+          if (!redirected) problems.push(`[${locale}/${vp.name}] ${p} did not redirect home with the paused notice (landed at ${new URL(page.url()).pathname}${new URL(page.url()).search})`);
+        }
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
         if (overflow > 1) problems.push(`[${locale}/${vp.name}] ${p || "/"} horizontal overflow ${overflow}px`);
         const name = `${locale}-${vp.name}-${(p || "/home").replaceAll("/", "_").replace(/^_/, "")}.png`;
@@ -124,6 +130,7 @@ async function runScreens() {
   }
   await browser.close();
   console.log(problems.length ? problems.join("\n") : "NO PROBLEMS");
+  if (problems.length) process.exitCode = 1;
 }
 
 if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) {

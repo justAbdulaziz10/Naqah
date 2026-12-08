@@ -2,7 +2,7 @@ import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:f
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, expect, it } from "vitest";
-import { chromiumCacheRoots, findCachedChromiumExecutable, PAGES, VIEWPORTS } from "./qa-screens.mjs";
+import { chromiumCacheRoots, findCachedChromiumExecutable, PAGES, PAUSED_ACCOUNT_PAGES, REDIRECT_PAGES, VIEWPORTS } from "./qa-screens.mjs";
 
 const temporaryDirectories = [];
 
@@ -17,7 +17,9 @@ afterEach(() => {
 });
 
 it("captures the requested auth and voice-lab routes at mobile and desktop sizes", () => {
-  expect(PAGES).toEqual(expect.arrayContaining(["/signup", "/login", "/welcome", "/choose-plan", "/app/voice-lab"]));
+  expect(PAGES).toEqual(expect.arrayContaining(["/signup", "/login", "/login/success", "/login/callback", "/welcome", "/choose-plan", "/app/voice-lab"]));
+  expect(PAUSED_ACCOUNT_PAGES).toEqual(expect.arrayContaining(["/login", "/signup", "/login/success", "/login/callback", "/choose-plan"]));
+  expect(REDIRECT_PAGES).toContain("/welcome");
   expect(VIEWPORTS.map(({ width }) => width)).toEqual([375, 1440]);
 });
 
