@@ -58,11 +58,25 @@ export function RhythmStrip({ slots, weekly, now, planned = false, className }: 
   const scroller = useRef<HTMLOListElement>(null);
 
   // Open on today without moving the page: only the row scrolls, and only when it overflows.
+  // A row that starts folded away (the phone Overview) has no width yet, so it centres once it is shown.
   useEffect(() => {
     const row = scroller.current;
-    const today = row?.querySelector<HTMLElement>("[data-current]");
-    if (!row || !today || row.scrollWidth <= row.clientWidth) return;
-    today.scrollIntoView({ inline: "center", block: "nearest", behavior: "instant" });
+    if (!row) return;
+    let centred = false;
+    const centre = () => {
+      const today = row.querySelector<HTMLElement>("[data-current]");
+      if (centred || !today || row.clientWidth === 0) return;
+      centred = true;
+      if (row.scrollWidth <= row.clientWidth) return;
+      const day = today.getBoundingClientRect();
+      const box = row.getBoundingClientRect();
+      row.scrollLeft += day.left + day.width / 2 - (box.left + box.width / 2);
+    };
+    centre();
+    if (centred || typeof ResizeObserver === "undefined") return;
+    const watch = new ResizeObserver(centre);
+    watch.observe(row);
+    return () => watch.disconnect();
   }, [slots.length]);
 
   const head = (slot: RhythmSlot) =>
