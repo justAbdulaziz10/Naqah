@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { sameDay, riyadhParts } from "./clock";
 import { createDemoWorkspace, createEmptyWorkspace, SAMPLE_OWNER_PHONE, SAMPLE_WORKER_PHONE, withCurrentSampleContacts } from "./seed";
 import { createLivedInDemoWorkspace } from "./demoHistory";
+import { undeliveredCalls } from "./alerts";
 import { callEntries } from "@/components/dashboard/callStories";
 import { estateMatters } from "@/components/dashboard/matters";
 import { reportResources } from "@/components/dashboard/reportCoverageFacts";
@@ -121,8 +122,14 @@ describe("lived-in demo history", () => {
     expect(open.some((ticket) => ticket.instruction === "انقل وضحة للحظيرة المظللة وراقب أكلها" && ticket.scheduledFor === null)).toBe(true);
     expect(open.some((ticket) => ticket.scheduledFor && Date.parse(ticket.scheduledFor) > now.getTime())).toBe(true);
     expect(ws.calls.some((call) => call.kind === "worker_instruction" && call.outcome === "completed")).toBe(true);
-    expect(open).toHaveLength(4);
-    expect(ws.pendingWorkerCalls.some((call) => call.purpose === "instruction" && call.state === "no_answer_ticket" && call.attempts.length === 3)).toBe(true);
+    expect(open).toHaveLength(3);
+    expect(closed).toHaveLength(5);
+    // The undelivered batch was retried by the owner the next morning: same call, delivered, nothing left undelivered.
+    const retried = ws.pendingWorkerCalls.find((call) => call.purpose === "instruction" && call.attempts.length === 4);
+    expect(retried?.attempts.map((attempt) => attempt.answered)).toEqual([false, false, false, true]);
+    expect(retried).toMatchObject({ state: "delivered", retryBase: 3 });
+    expect(undeliveredCalls(ws)).toHaveLength(0);
+    expect(ws.settings.otherWorkers?.every((other) => other.phone.startsWith("+966 50 000 019"))).toBe(true);
     expect(ws.calls.some((call) => call.kind === "worker_callback" && call.direction === "inbound" && call.reportId === null)).toBe(true);
     expect(ws.relays.some((relay) => relay.delivered)).toBe(true);
     expect(ws.calls.some((call) => call.kind === "owner_notification" && call.summary.en.includes("added instructions"))).toBe(true);

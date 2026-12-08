@@ -2,7 +2,7 @@
  * The demo's lived-in history: weeks of reports, calls, retries and tasks built through the same
  * transitions the app uses. Loaded only when a visitor starts the demo, so it never weighs on other pages.
  */
-import { claimDueWorkerCall, completeWorkerCallback, completeWorkerReport, confirmTask, resolveWorkerCallAttempt, startTaskVerification, submitOwnerInstructionBatch } from "./actions";
+import { claimDueWorkerCall, completeWorkerCallback, completeWorkerReport, confirmTask, resolveWorkerCallAttempt, retryUndeliveredCall, startTaskVerification, submitOwnerInstructionBatch } from "./actions";
 import { atRiyadhTime, DAY, HOUR, MINUTE, RETRY_DELAY_MS } from "./clock";
 import { claimDueOwnerCall, markOwnerCallAnswered, resolveOwnerCallAttempt } from "./ownerCalls";
 import { placeReportCallAttempt, resolveReportCallAttempt, startReportCall } from "./reportCalls";
@@ -32,6 +32,8 @@ function addDemoHistory(ws: Workspace, locale: Locale, realNow: Date): Workspace
   const restockIndex = ultimate ? count - 6 : 1;
   const sickIndex = ultimate ? count - 9 : 0;
   const recoveredIndex = sickIndex + 1;
+  // The newborn's own report, so the herd can quote it (weekly Basic history is too short for it).
+  const birthIndex = ultimate ? count - 7 : -1;
   const wadha = ws.camels[0];
   const mozna = ws.camels[2];
 
@@ -51,8 +53,8 @@ function addDemoHistory(ws: Workspace, locale: Locale, realNow: Date): Workspace
   ws.camels[7] = { ...ws.camels[7], ageYears: 0, healthNote: ar ? "مولودة الأسبوع الماضي" : "Born last week", certainty: "reported", updatedAt: iso(slots.at(-1)!) };
   ws.settings.otherWorkers = [
     ...(ws.settings.otherWorkers ?? []),
-    { id: "demo-worker-nasser", name: ar ? "ناصر" : "Nasser", phone: "", language: ar ? "ar" : "en" },
-  ];
+    { id: "demo-worker-nasser", name: ar ? "ناصر" : "Nasser", phone: "+966 50 000 0192", language: locale },
+  ].map((other) => (other.phone ? other : { ...other, phone: "+966 50 000 0191" }));
   ws.createdAt = iso(realNow);
   for (const question of ws.settings.customQuestions) question.createdAt = iso(slots[0]);
 
@@ -109,7 +111,11 @@ function addDemoHistory(ws: Workspace, locale: Locale, realNow: Date): Workspace
         : index === recoveredIndex
           ? [{ camelId: mozna.id, health: "healthy" as const, note: ar ? "عادت لأكلها المعتاد" : "Back to her usual eating", certainty: "reported" as const }]
           : index === slots.length - 1
-            ? [{ camelId: wadha.id, health: "watch" as const, note: ar ? "تعبانة وما أكلت من أمس" : "Tired and hasn't eaten since yesterday", certainty: "reported" as const }]
+            ? [
+                { camelId: wadha.id, health: "watch" as const, note: ar ? "تعبانة وما أكلت من أمس" : "Tired and hasn't eaten since yesterday", certainty: "reported" as const },
+                // The latest report mentions Mozna too, so her record is dated with it, not with the day she recovered.
+                { camelId: mozna.id, health: "healthy" as const, note: ar ? "تتعافى بعد الوعكة الأخيرة" : "Recovering after her recent illness", certainty: "reported" as const },
+              ]
             : [];
       const feedNote = restocked
         ? (ar ? "وصلت حمولة جديدة من العلف" : "A new feed delivery arrived")
@@ -123,7 +129,9 @@ function addDemoHistory(ws: Workspace, locale: Locale, realNow: Date): Workspace
           ? { ar: "مزنة خاملة وتحتاج متابعة", en: "Mozna is lethargic and needs watching" }
           : index === recoveredIndex
             ? { ar: "مزنة رجعت لأكلها المعتاد", en: "Mozna is back to eating normally" }
-            : { ar: "الحلال على المعتاد", en: "The herd is as usual" };
+            : index === birthIndex
+              ? { ar: `${ws.camels[7].name} انولدت اليوم، وأمها بخير`, en: `${ws.camels[7].name} was born today; her mother is well` }
+              : { ar: "الحلال على المعتاد", en: "The herd is as usual" };
       const feedAnswer = restocked
         ? { ar: "وصل علف جديد، قرابة 18 كيس", en: "New feed arrived, about 18 bags" }
         : index === correctionIndex
@@ -221,6 +229,43 @@ function addDemoHistory(ws: Workspace, locale: Locale, realNow: Date): Workspace
       for (const task of scheduledTasks) ws = confirmTask(ws, new Date(verifyAt.getTime() + 4 * MINUTE), task.id, true, "worker_task_verification");
     }
 
+    // A few evenings ago Ahmed missed all three instruction calls. The owner pressed "Try again" the next
+    // morning: the same call was requeued (nothing duplicated), delivered, and later confirmed.
+    const failedSlot = slots[count - 4];
+    const failedBatchAt = new Date(atRiyadhTime(failedSlot, 19, 0).getTime() + RETRY_DELAY_MS + 5 * MINUTE);
+    const retriedMorning = atRiyadhTime(failedSlot, 8, 30, 1);
+    const failedBatch = submitOwnerInstructionBatch(ws, failedBatchAt, [
+      { message: ar ? "ثبت لوحة رقم الحظيرة" : "Secure the pen number board", actionable: true, scheduledFor: iso(atRiyadhTime(failedSlot, 16, 0, 1)) },
+    ], "demo-retried-task");
+    ws = failedBatch.ws;
+    let failedAt = new Date(failedBatchAt.getTime() + 2 * MINUTE);
+    let failedCallId: string | null = null;
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      const claim = claimDueWorkerCall(ws, failedAt);
+      ws = claim.ws;
+      if (!claim.pendingCallId) break;
+      failedCallId = claim.pendingCallId;
+      ws = resolveWorkerCallAttempt(ws, failedAt, claim.pendingCallId, "unanswered").ws;
+      failedAt = new Date(failedAt.getTime() + RETRY_DELAY_MS);
+    }
+    if (failedCallId) {
+      ws = retryUndeliveredCall(ws, retriedMorning, failedCallId);
+      const retryClaim = claimDueWorkerCall(ws, new Date(retriedMorning.getTime() + MINUTE));
+      ws = retryClaim.ws;
+      if (retryClaim.pendingCallId) ws = resolveWorkerCallAttempt(ws, new Date(retriedMorning.getTime() + 3 * MINUTE), retryClaim.pendingCallId, "delivered").ws;
+    }
+    const retriedTask = ws.taskTickets.find((ticket) => ticket.createdAt === iso(failedBatchAt));
+    if (retriedTask?.scheduledFor) {
+      const retriedVerifyAt = new Date(Date.parse(retriedTask.scheduledFor) + MINUTE);
+      ws = startTaskVerification(ws, retriedVerifyAt, retriedTask.id).ws;
+      const retriedVerifyClaim = claimDueWorkerCall(ws, new Date(retriedVerifyAt.getTime() + MINUTE));
+      ws = retriedVerifyClaim.ws;
+      if (retriedVerifyClaim.pendingCallId) {
+        ws = resolveWorkerCallAttempt(ws, new Date(retriedVerifyAt.getTime() + 3 * MINUTE), retriedVerifyClaim.pendingCallId, "delivered").ws;
+        ws = confirmTask(ws, new Date(retriedVerifyAt.getTime() + 4 * MINUTE), retriedTask.id, true, "worker_task_verification");
+      }
+    }
+
     // Keep the existing Call Lab task exactly as authored; its wording is a recorded voice line.
     const latestOwnerCall = new Date(atRiyadhTime(slots.at(-1)!, 19, 0).getTime() + 3 * MINUTE);
     const nextDemoCall = nextScheduledCall(realNow, ws.settings.plan, ws.settings.callSchedule);
@@ -236,20 +281,6 @@ function addDemoHistory(ws: Workspace, locale: Locale, realNow: Date): Workspace
     const openClaim = claimDueWorkerCall(ws, new Date(latestOwnerCall.getTime() + 2 * MINUTE));
     ws = openClaim.ws;
     if (openClaim.pendingCallId) ws = resolveWorkerCallAttempt(ws, new Date(latestOwnerCall.getTime() + 3 * MINUTE), openClaim.pendingCallId, "delivered").ws;
-
-    const failedBatchAt = new Date(latestOwnerCall.getTime() + 10 * MINUTE);
-    const failedBatch = submitOwnerInstructionBatch(ws, failedBatchAt, [
-      { message: ar ? "ثبت لوحة رقم الحظيرة" : "Secure the pen number board", actionable: true, scheduledFor: null },
-    ], "demo-not-delivered-task");
-    ws = failedBatch.ws;
-    let failedAt = failedBatchAt;
-    for (let attempt = 0; attempt < 3; attempt += 1) {
-      const claim = claimDueWorkerCall(ws, failedAt);
-      ws = claim.ws;
-      if (!claim.pendingCallId) break;
-      ws = resolveWorkerCallAttempt(ws, failedAt, claim.pendingCallId, "unanswered").ws;
-      failedAt = new Date(failedAt.getTime() + RETRY_DELAY_MS);
-    }
 
     // A legacy missed message plus the real callback transition demonstrates delivery without a report.
     ws.noAnswerTickets.push({
