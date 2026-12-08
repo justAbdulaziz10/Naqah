@@ -35,6 +35,7 @@ import { accountSync } from "@/store/account";
 import { useUnsentDrafts } from "@/store/accountSync";
 import { useIsAccount, useNow, useSaveStatus, useWorkspaceStore } from "@/store/workspace";
 import { SettingsDemoDraft } from "./SettingsDemoDraft";
+import { restoreCallTimePreview, type CallTimePreview } from "./tryItPreview";
 import { callSample, criteriaSample, emergenciesSample, questionsSample, ranchSample, resourcesSample, teamSample } from "./demo-samples";
 
 /** Jump targets clear the app's sticky header and the section nav (measured below). */
@@ -325,6 +326,7 @@ export default function SettingsPage() {
   const s = m.setup.settings;
   // «جرّبها» moves the worker's call an hour later (and back), so the week above can be seen redrawing.
   const [movedFrom, setMovedFrom] = useState<string | null>(null);
+  const tryItPreview = useRef<CallTimePreview | null>(null);
   const weekRef = useRef<HTMLDivElement>(null);
   const ws = useWorkspaceStore((state) => state.workspace);
   const startDemo = useWorkspaceStore((state) => state.startDemo);
@@ -355,6 +357,12 @@ export default function SettingsPage() {
     window.addEventListener("hashchange", fromHash);
     return () => window.removeEventListener("hashchange", fromHash);
   }, []);
+  useEffect(() => () => {
+    const preview = tryItPreview.current;
+    if (preview && !account) {
+      useWorkspaceStore.getState().update((current) => restoreCallTimePreview(current, preview));
+    }
+  }, [account]);
   const { header: headerHeight, padding: scrollPadding } = useStickyOffsets();
   const desktop = useDesktop();
   // `short` is the phone strip's name for a group where the full one is a sentence.
@@ -431,7 +439,13 @@ export default function SettingsPage() {
   const g = m.app.guide.settings;
   function moveCall() {
     if (!tryTime) return;
-    setMovedFrom(movedFrom ? null : callTime);
+    if (movedFrom) {
+      tryItPreview.current = null;
+      setMovedFrom(null);
+    } else {
+      tryItPreview.current = { original: callTime, preview: tryTime };
+      setMovedFrom(callTime);
+    }
     section("call").onChange((current) => ({
       ...current,
       settings: { ...current.settings, callSchedule: { day: current.settings.callSchedule?.day ?? null, time: tryTime } },

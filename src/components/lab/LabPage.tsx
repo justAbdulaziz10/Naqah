@@ -1,6 +1,6 @@
 "use client";
 
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { SectionIntro, TryIt } from "@/components/guide/TryIt";
 import { Badge } from "@/components/ui/Badge";
@@ -13,6 +13,7 @@ import {
   type Workspace,
 } from "@/domain";
 import { scenarioAvailability } from "@/domain/conversation/availability";
+import { cleanLabVisit, type AutomaticClockJump } from "./cleanup";
 import { makePersonalizer, personalizeTree } from "@/domain/conversation/personalize";
 import { withDemoHeat } from "@/domain/weather";
 import { useI18n } from "@/i18n/client";
@@ -119,6 +120,7 @@ function DemoLab() {
   const t = useCallback((value: { ar: string; en: string }) => personalize(baseT(value)), [baseT, personalize]);
   const now = useNow();
   const lab = useLabCall();
+  const automaticClockJump = useRef<AutomaticClockJump | null>(null);
   const session = lab.session && lab.workspaceKey === ws?.createdAt ? lab.session : null;
   const selected = lab.selected;
   const baseline = lab.baseline;
@@ -126,8 +128,18 @@ function DemoLab() {
   const [simulatorOpen, setSimulatorOpen] = useState(Boolean(session));
   const [launch, setLaunch] = useState<LabLaunch | null>(null);
   const clearLaunch = useCallback(() => setLaunch(null), []);
-  // The speaker is per visit: leaving the lab switches it off.
-  useEffect(() => () => useLabCall.getState().patch({ speak: false }), []);
+  // A simulated conversation is temporary. Leaving the Lab ends it and rolls back only its own clock jump.
+  useEffect(() => () => {
+    const labState = useLabCall.getState();
+    const workspaceState = useWorkspaceStore.getState();
+    const current = workspaceState.workspace;
+    if (current) {
+      const session = labState.workspaceKey === current.createdAt ? labState.session : null;
+      const clean = cleanLabVisit(current, session, automaticClockJump.current);
+      if (clean !== current) workspaceState.setWorkspace(clean);
+    }
+    labState.patch({ speak: false, session: null, workspaceKey: null, callStartedAt: null, baseline: [] });
+  }, []);
 
   if (!ws || !availability) return null;
 
@@ -138,17 +150,29 @@ function DemoLab() {
   const sessionActive = Boolean(session && !session.done);
 
   function advance(ms: number) {
+    automaticClockJump.current = null;
     update((current) => advanceClock(current, ms));
   }
 
   function jumpNextDay() {
+    automaticClockJump.current = null;
     const target = atRiyadhTime(now, 17, 0, 1);
     update((current) => setClockTo(current, target));
   }
 
+  function setAutomaticClock(target: Date) {
+    update((current) => {
+      const next = setClockTo(current, target);
+      if (next.clockOffsetMs !== current.clockOffsetMs) {
+        automaticClockJump.current = { from: current.clockOffsetMs, to: next.clockOffsetMs };
+      }
+      return next;
+    });
+  }
+
   function jumpToCall() {
     const next = reportCallAvailability.next;
-    if (next) update((current) => setClockTo(current, next));
+    if (next) setAutomaticClock(next);
   }
 
   function simulateHeat() {
@@ -164,7 +188,7 @@ function DemoLab() {
     if (session && !session.done) return;
     const call = reportCallAvailability;
     const at = call.due || call.active ? now : call.next ?? atRiyadhTime(now, 17, 0, 1);
-    if (at !== now) update((current) => setClockTo(current, at));
+    if (at.getTime() !== now.getTime()) setAutomaticClock(at);
     lab.patch({ selected: "report_call" });
     setLaunch({ scenario: "report_call", now: at, pickUp: true });
     setSimulatorOpen(true);
