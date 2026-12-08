@@ -402,6 +402,8 @@ export interface Settings {
 
 export interface Workspace {
   version: 1;
+  /** Version of the disposable lived-in demo sample. Absent on older saved samples. */
+  demoVersion?: number;
   /** True once the owner finishes or skips the guided setup; call readiness is tracked separately. */
   setupComplete: boolean;
   createdAt: string;

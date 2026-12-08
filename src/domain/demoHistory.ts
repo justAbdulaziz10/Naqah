@@ -2,12 +2,13 @@
  * The demo's lived-in history: weeks of reports, calls, retries and tasks built through the same
  * transitions the app uses. Loaded only when a visitor starts the demo, so it never weighs on other pages.
  */
-import { claimDueWorkerCall, completeWorkerReport, confirmTask, resolveWorkerCallAttempt, startTaskVerification, submitOwnerInstructionBatch } from "./actions";
+import { claimDueWorkerCall, completeWorkerCallback, completeWorkerReport, confirmTask, resolveWorkerCallAttempt, startTaskVerification, submitOwnerInstructionBatch } from "./actions";
 import { atRiyadhTime, DAY, HOUR, MINUTE, RETRY_DELAY_MS } from "./clock";
 import { claimDueOwnerCall, markOwnerCallAnswered, resolveOwnerCallAttempt } from "./ownerCalls";
 import { placeReportCallAttempt, resolveReportCallAttempt, startReportCall } from "./reportCalls";
 import { nextScheduledCall } from "./schedule";
 import { createDemoWorkspace } from "./seed";
+import { CURRENT_DEMO_VERSION } from "./sampleVersion";
 import type { Locale, Plan, Workspace } from "./types";
 
 const iso = (at: Date) => at.toISOString();
@@ -43,6 +44,15 @@ function addDemoHistory(ws: Workspace, locale: Locale, realNow: Date): Workspace
   ws.ownerCallRun = null;
   ws.resources = ws.resources.map((resource) => ({ ...resource, level: "unknown", quantity: null, note: null, certainty: "unknown", updatedAt: null }));
   ws.camels = ws.camels.map((camel) => ({ ...camel, health: "healthy", healthNote: null, certainty: "reported", updatedAt: null }));
+  ws.camels[1] = { ...ws.camels[1], health: "watch", healthNote: ar ? "تحت المتابعة بعد انخفاض شهيتها" : "Being watched after eating less", certainty: "reported", updatedAt: iso(slots.at(-1)!) };
+  ws.camels[2] = { ...ws.camels[2], healthNote: ar ? "تتعافى بعد الوعكة الأخيرة" : "Recovering after her recent illness", certainty: "reported", updatedAt: iso(slots.at(-1)!) };
+  ws.camels[3] = { ...ws.camels[3], health: "unknown", healthNote: null, certainty: "unknown", updatedAt: null };
+  // Reuse the existing young camel so the Call Lab gains no new spoken name.
+  ws.camels[7] = { ...ws.camels[7], ageYears: 0, healthNote: ar ? "مولودة الأسبوع الماضي" : "Born last week", certainty: "reported", updatedAt: iso(slots.at(-1)!) };
+  ws.settings.otherWorkers = [
+    ...(ws.settings.otherWorkers ?? []),
+    { id: "demo-worker-nasser", name: ar ? "ناصر" : "Nasser", phone: "", language: ar ? "ar" : "en" },
+  ];
   ws.createdAt = iso(realNow);
   for (const question of ws.settings.customQuestions) question.createdAt = iso(slots[0]);
 
@@ -91,9 +101,9 @@ function addDemoHistory(ws: Workspace, locale: Locale, realNow: Date): Workspace
         ws = resolveReportCallAttempt(ws, slot, runId, true).ws;
       }
 
-      const feedQty = index >= restockIndex ? 18 - (index - restockIndex) : Math.max(4, 25 - index);
+      const feedQty = index === slots.length - 1 ? 3 : index >= restockIndex ? 18 - (index - restockIndex) : Math.max(4, 25 - index);
       const restocked = index === restockIndex;
-      const feedLevel = index === restockIndex - 1 ? "low" as const : "medium" as const;
+      const feedLevel = index === restockIndex - 1 || index === slots.length - 1 ? "low" as const : "medium" as const;
       const healthUpdate = index === sickIndex
         ? [{ camelId: mozna.id, health: "sick" as const, note: ar ? "خاملة وحرارتها مرتفعة بحسب إفادة العامل" : "Lethargic with a high temperature, as reported by the worker", certainty: "reported" as const }]
         : index === recoveredIndex
@@ -108,7 +118,7 @@ function addDemoHistory(ws: Workspace, locale: Locale, realNow: Date): Workspace
           : null;
       const reportDay = atRiyadhTime(slot, 17, 8);
       const healthAnswer = index === slots.length - 1
-        ? { ar: "وضحة تعبانة وما أكلت من أمس", en: "Wadha is tired and hasn't eaten since yesterday" }
+        ? { ar: "وضحة تعبانة وما أكلت من أمس، ومزنة تتعافى بعد الوعكة", en: "Wadha is tired and hasn't eaten since yesterday; Mozna is recovering after her illness" }
         : index === sickIndex
           ? { ar: "مزنة خاملة وتحتاج متابعة", en: "Mozna is lethargic and needs watching" }
           : index === recoveredIndex
@@ -132,13 +142,14 @@ function addDemoHistory(ws: Workspace, locale: Locale, realNow: Date): Workspace
         answers,
         camelUpdates: healthUpdate,
         resourceUpdates: [
-          { kind: "feed", level: restocked ? "good" : feedLevel, quantity: ar ? `قرابة ${feedQty} كيس` : `about ${feedQty} bags`, note: feedNote, certainty: "approximate" },
+          { kind: "feed", level: restocked ? "good" : feedLevel, quantity: index === slots.length - 1 ? (ar ? "قرابة 3 أكياس" : "about 3 bags") : ar ? `قرابة ${feedQty} كيس` : `about ${feedQty} bags`, note: feedNote, certainty: "approximate" },
           { kind: "water", level: "good", quantity: ar ? "الخزان ممتلئ" : "tank full", note: null, certainty: "reported" },
           { kind: "fences", level: "good", quantity: null, note: null, certainty: "reported" },
           { kind: "medicine", level: index === restockIndex - 1 ? "low" : restocked ? "good" : "medium", quantity: restocked ? (ar ? "وصلت مستلزمات بيطرية" : "vet supplies restocked") : null, note: null, certainty: "reported" },
         ],
         herdAccountedFor: true,
         taskConfirmations: [],
+        ...(index === slots.length - 1 ? { extraFindings: [{ id: "demo-mozna-recovery", criterionId: ws.settings.criteria[0].id, text: { ar: "مزنة تتعافى بعد الوعكة الأخيرة", en: "Mozna is recovering after her recent illness" } }] } : {}),
       }, runId);
       ws = saved;
     }
@@ -168,6 +179,26 @@ function addDemoHistory(ws: Workspace, locale: Locale, realNow: Date): Workspace
 
   if (ws.settings.plan === "ultimate") {
     // Older tickets are delivered, checked, and closed only after the worker explicitly confirms.
+    const olderTaskAt = new Date(slots[3].getTime() + 3 * HOUR);
+    const olderBatch = submitOwnerInstructionBatch(ws, olderTaskAt, [
+      { message: ar ? "رتب مخزن العلف" : "Tidy the feed store", actionable: true, scheduledFor: iso(new Date(olderTaskAt.getTime() + DAY)) },
+      { message: ar ? "افحص شبك الحظيرة الغربية" : "Check the west pen fence", actionable: true, scheduledFor: iso(new Date(olderTaskAt.getTime() + DAY)) },
+    ], "demo-history-older-tasks");
+    ws = olderBatch.ws;
+    const olderClaim = claimDueWorkerCall(ws, new Date(olderTaskAt.getTime() + 2 * MINUTE));
+    ws = olderClaim.ws;
+    if (olderClaim.pendingCallId) ws = resolveWorkerCallAttempt(ws, new Date(olderTaskAt.getTime() + 4 * MINUTE), olderClaim.pendingCallId, "delivered").ws;
+    const olderScheduled = ws.taskTickets.filter((ticket) => ticket.createdAt === iso(olderTaskAt));
+    const olderVerifyAt = new Date(Date.parse(olderScheduled[0].scheduledFor!) + MINUTE);
+    const olderVerifyStart = startTaskVerification(ws, olderVerifyAt, olderScheduled[0].id);
+    ws = olderVerifyStart.ws;
+    const olderVerifyClaim = claimDueWorkerCall(ws, new Date(olderVerifyAt.getTime() + MINUTE));
+    ws = olderVerifyClaim.ws;
+    if (olderVerifyClaim.pendingCallId) {
+      ws = resolveWorkerCallAttempt(ws, new Date(olderVerifyAt.getTime() + 3 * MINUTE), olderVerifyClaim.pendingCallId, "delivered").ws;
+      for (const task of olderScheduled) ws = confirmTask(ws, new Date(olderVerifyAt.getTime() + 4 * MINUTE), task.id, true, "worker_task_verification");
+    }
+
     const firstTaskAt = new Date(slots[8].getTime() + 3 * HOUR);
     const taskBatch = submitOwnerInstructionBatch(ws, firstTaskAt, [
       { message: ar ? "اطلب 30 كيس علف من المورد" : "Order 30 bags of feed from the supplier", actionable: true, scheduledFor: iso(new Date(firstTaskAt.getTime() + DAY)) },
@@ -178,7 +209,7 @@ function addDemoHistory(ws: Workspace, locale: Locale, realNow: Date): Workspace
     ws = instructionClaim.ws;
     if (instructionClaim.pendingCallId) ws = resolveWorkerCallAttempt(ws, new Date(firstTaskAt.getTime() + 4 * MINUTE), instructionClaim.pendingCallId, "delivered").ws;
 
-    const scheduledTasks = ws.taskTickets.filter((ticket) => ticket.scheduledFor !== null);
+    const scheduledTasks = ws.taskTickets.filter((ticket) => ticket.createdAt === iso(firstTaskAt));
     const scheduledTask = scheduledTasks[0];
     const verifyAt = new Date(Date.parse(scheduledTask.scheduledFor!) + MINUTE);
     const verifyStart = startTaskVerification(ws, verifyAt, scheduledTask.id);
@@ -192,18 +223,58 @@ function addDemoHistory(ws: Workspace, locale: Locale, realNow: Date): Workspace
 
     // Keep the existing Call Lab task exactly as authored; its wording is a recorded voice line.
     const latestOwnerCall = new Date(atRiyadhTime(slots.at(-1)!, 19, 0).getTime() + 3 * MINUTE);
+    const nextDemoCall = nextScheduledCall(realNow, ws.settings.plan, ws.settings.callSchedule);
+    const demoNow = nextDemoCall ? new Date(nextDemoCall.getTime() - 2 * MINUTE) : realNow;
+    const dueLaterToday = new Date(demoNow.getTime() + HOUR);
     const openBatch = submitOwnerInstructionBatch(ws, latestOwnerCall, [
       { message: ar ? "انقل وضحة للحظيرة المظللة وراقب أكلها" : "Move Wadha to the shaded pen and watch her eating", actionable: true, scheduledFor: null },
       { message: ar ? "تفقد السقاية بكرة" : "Check the water trough tomorrow", actionable: true, scheduledFor: iso(atRiyadhTime(realNow, 17, 0, 1)) },
+      { message: ar ? "افحص تثبيت المظلة بعد العصر" : "Check the shade structure anchors this evening", actionable: true, scheduledFor: iso(dueLaterToday) },
+      { message: ar ? "السقاية الاحتياطية ممتلئة عند المستودع" : "The spare water tank is full by the store", actionable: false, scheduledFor: null },
     ], "demo-open-tasks");
     ws = openBatch.ws;
     const openClaim = claimDueWorkerCall(ws, new Date(latestOwnerCall.getTime() + 2 * MINUTE));
     ws = openClaim.ws;
     if (openClaim.pendingCallId) ws = resolveWorkerCallAttempt(ws, new Date(latestOwnerCall.getTime() + 3 * MINUTE), openClaim.pendingCallId, "delivered").ws;
+
+    const failedBatchAt = new Date(latestOwnerCall.getTime() + 10 * MINUTE);
+    const failedBatch = submitOwnerInstructionBatch(ws, failedBatchAt, [
+      { message: ar ? "ثبت لوحة رقم الحظيرة" : "Secure the pen number board", actionable: true, scheduledFor: null },
+    ], "demo-not-delivered-task");
+    ws = failedBatch.ws;
+    let failedAt = failedBatchAt;
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      const claim = claimDueWorkerCall(ws, failedAt);
+      ws = claim.ws;
+      if (!claim.pendingCallId) break;
+      ws = resolveWorkerCallAttempt(ws, failedAt, claim.pendingCallId, "unanswered").ws;
+      failedAt = new Date(failedAt.getTime() + RETRY_DELAY_MS);
+    }
+
+    // A legacy missed message plus the real callback transition demonstrates delivery without a report.
+    ws.noAnswerTickets.push({
+      id: "demo-missed-message",
+      createdAt: iso(slots[missedIndex]),
+      purpose: "instruction",
+      message: ar ? "رسالة من المالك: افحص البوابة بعد المغرب" : "Owner's message: check the gate after sunset",
+      taskTicketId: null,
+      status: "open",
+      closedAt: null,
+    });
+    ws = completeWorkerCallback(ws, new Date(slots[missedIndex].getTime() + 2 * HOUR));
+
+    const latestOwnerLog = [...ws.calls].reverse().find((call) => call.kind === "owner_notification");
+    if (latestOwnerLog) latestOwnerLog.summary = {
+      ar: "أُبلغ المالك بالتحديث وأضاف تعليمات للعامل",
+      en: "Owner heard the update and added instructions for the worker",
+    };
   }
 
   ws.lastUpdateAt = ws.reports.at(-1)?.at ?? null;
-  if (nextWeekly) ws.clockOffsetMs = nextWeekly.getTime() - 2 * MINUTE - realNow.getTime();
+  ws.camels[2].healthNote = ar ? "تتعافى بعد الوعكة الأخيرة" : "Recovering after her recent illness";
+  ws.demoVersion = CURRENT_DEMO_VERSION;
+  const nextDemoCall = nextScheduledCall(realNow, ws.settings.plan, ws.settings.callSchedule);
+  if (nextDemoCall) ws.clockOffsetMs = nextDemoCall.getTime() - 2 * MINUTE - realNow.getTime();
   return ws;
 }
 
